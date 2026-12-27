@@ -1,6 +1,7 @@
 // What the page says at each step. Plain words, no scolding.
 
 import type { Answer, Bug } from './api'
+import { gameInWords, positionAfter, whoseTurn } from './explore'
 import { dayInWords, moveInWords, myMoveInWords, theirMoveInWords } from './words'
 
 export type Step =
@@ -10,6 +11,7 @@ export type Step =
   | { name: 'wrong'; canShowMe: boolean }
   | { name: 'solved'; move: string; answer: Answer }
   | { name: 'shown'; goodMoves: string[] }
+  | { name: 'exploring'; moves: string[] }
   | { name: 'nothing to fix'; processing: number }
   | { name: 'no server' }
 
@@ -41,6 +43,11 @@ export function whatToSay(step: Step, bug: Bug | null): { title: string; detail:
         title: `The best move was ${moveInWords(bug.position, step.goodMoves[0])}.`,
         detail: `${otherMoves(bug, step.goodMoves.slice(1))}This one comes back tomorrow.`,
       }
+    case 'exploring':
+      return {
+        title: gameInWords(positionAfter(bug.position, step.moves), whoseTurn(bug.position)),
+        detail: 'You move both sides now. Nothing here is saved.',
+      }
   }
 }
 
@@ -67,7 +74,7 @@ function whatNow(bug: Bug, answer: Answer) {
     return 'It wasn’t your first try, so it comes back tomorrow.'
   }
   if (answer.times_solved === bug.times_to_fix) return 'You fixed this bug.'
-  return 'First try, so today counts.'
+  return `First try, so that’s ${answer.times_solved} of ${bug.times_to_fix} days.`
 }
 
 /** Two is enough. More than that and the words don't fit on a phone. */

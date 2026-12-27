@@ -3,11 +3,13 @@ import '@lichess-org/chessground/assets/chessground.base.css'
 import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Key } from '@lichess-org/chessground/types'
-import { Chess } from 'chess.js'
+import { Chess, type Color } from 'chess.js'
 import { useEffect, useRef } from 'react'
 
 interface Props {
   position: string
+  /** The side at the bottom of the board. */
+  mySide: Color
   lastMove: string | null
   /** A move to point at with an arrow, once I am allowed to see it. */
   arrow: string | null
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** The board only shows what I want to do. It never decides if a move was right. */
-export function Board({ position, lastMove, arrow, canMove, resets, onMove }: Props) {
+export function Board({ position, mySide, lastMove, arrow, canMove, resets, onMove }: Props) {
   const element = useRef<HTMLDivElement>(null)
   const board = useRef<Api>(null)
 
@@ -34,24 +36,24 @@ export function Board({ position, lastMove, arrow, canMove, resets, onMove }: Pr
     return () => board.current?.destroy()
   }, [])
 
-  // Put the pieces where they belong for a new bug, or back after a wrong move.
+  // Put the pieces where they belong, or back after a wrong move.
   useEffect(() => {
-    const color = new Chess(position).turn() === 'w' ? 'white' : 'black'
+    const game = new Chess(position)
     board.current?.set({
       fen: position,
-      orientation: color,
-      turnColor: color,
+      orientation: COLORS[mySide],
+      turnColor: COLORS[game.turn()],
+      check: game.inCheck(),
       lastMove: lastMove ? squares(lastMove) : undefined,
     })
-  }, [position, lastMove, resets])
+  }, [position, mySide, lastMove, resets])
 
-  // Let me move only when it is my turn to try.
+  // Let me move whichever side's turn it is, but only when I'm allowed to.
   useEffect(() => {
-    const color = new Chess(position).turn() === 'w' ? 'white' : 'black'
     board.current?.set({
       movable: {
         free: false,
-        color: canMove ? color : undefined,
+        color: canMove ? COLORS[new Chess(position).turn()] : undefined,
         dests: possibleMoves(position),
         events: { after: (from, to) => onMove(withPromotion(position, from, to)) },
       },
@@ -65,6 +67,8 @@ export function Board({ position, lastMove, arrow, canMove, resets, onMove }: Pr
 
   return <div className="board" ref={element} />
 }
+
+const COLORS = { w: 'white', b: 'black' } as const
 
 const squares = (move: string) => [move.slice(0, 2), move.slice(2, 4)] as [Key, Key]
 
