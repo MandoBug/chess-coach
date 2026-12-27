@@ -74,12 +74,15 @@ curl localhost:30400/health
 
 ## Backups
 
-Chess.com can send my games again and Stockfish can find the bugs again, but nobody else has my tries. So every night at 3:30 the server saves the whole database to Google Drive with [rclone](https://rclone.org). It opens each backup in a spare database first, to make sure it works.
+Chess.com can send my games again and Stockfish can find the bugs again, but nobody else has my tries. So every night at 3:30 the server saves the whole database to Google Drive with [rclone](https://rclone.org). It opens each backup in a spare database first, to make sure it works. If it fails 4 times in a row, I get a message on Discord.
 
 Set it up once, on the server:
 
 ```bash
-sudo cp ops/chess-backup.service ops/chess-backup.timer /etc/systemd/system/
+mkdir -p ~/.config/chess-coach
+echo "your Discord webhook link" > ~/.config/chess-coach/discord-link
+chmod 600 ~/.config/chess-coach/discord-link
+sudo cp ops/*.service ops/*.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now chess-backup.timer
 ```
