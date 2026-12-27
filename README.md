@@ -6,7 +6,7 @@ This is still being built:
 
 - [x] A small API with its own Postgres, running on my home server
 - [x] The server updates itself when I merge
-- [ ] Get my games from Chess.com
+- [x] Get my games from Chess.com every hour
 - [ ] Find my worst move in each game
 - [ ] Fix a bug on a real board
 - [ ] Show where in the game I make the most mistakes
