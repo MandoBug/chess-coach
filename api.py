@@ -1,10 +1,29 @@
 """The API. This is the only way the web page can reach the data."""
 
-from fastapi import FastAPI
+from typing import Annotated
 
+import psycopg
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel
+
+import bugs
 import database
 
 app = FastAPI(title="Chess Coach")
+
+
+def open_database():
+    with database.connect() as db:
+        yield db
+
+
+Database = Annotated[psycopg.Connection, Depends(open_database)]
+
+
+class Try(BaseModel):
+    """A move as from and to, like e2e4."""
+
+    move: str
 
 
 @app.get("/health")
@@ -14,3 +33,21 @@ def health():
         "api": "up",
         "database": "up" if database.is_up() else "down",
     }
+
+
+@app.get("/bugs/next")
+def get_next_bug(db: Database):
+    """Give me a bug to fix. The answer is never in here."""
+    still_checking = db.execute(
+        "SELECT count(*) FROM games WHERE status IN ('waiting', 'checking')"
+    ).fetchone()[0]
+    return {"bug": bugs.next_bug(db), "games_processing": still_checking}
+
+
+@app.post("/bugs/{bug_id}/solves")
+def try_to_fix(bug_id: int, attempt: Try, db: Database):
+    """Save my try and tell me if it was right."""
+    result = bugs.try_move(db, bug_id, attempt.move)
+    if result is None:
+        raise HTTPException(404, "There is no such bug, or that move is not possible.")
+    return result

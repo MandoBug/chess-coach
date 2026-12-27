@@ -46,6 +46,15 @@ CREATE TABLE IF NOT EXISTS bugs (
     UNIQUE (game_url, ply),
     FOREIGN KEY (game_url, ply) REFERENCES moves
 );
+
+-- Every try at fixing a bug, right or wrong.
+CREATE TABLE IF NOT EXISTS solves (
+    id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    bug_id          integer NOT NULL REFERENCES bugs,
+    tried_at        timestamptz NOT NULL DEFAULT now(),
+    move            text NOT NULL,
+    good            boolean NOT NULL
+);
 """
 
 
