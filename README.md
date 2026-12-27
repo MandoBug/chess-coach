@@ -72,6 +72,26 @@ kubectl apply -k .
 curl localhost:30400/health
 ```
 
+## Backups
+
+Chess.com can send my games again and Stockfish can find the bugs again, but nobody else has my tries. So every night at 3:30 the server saves the whole database to Google Drive with [rclone](https://rclone.org). It opens each backup in a spare database first, to make sure it works.
+
+Set it up once, on the server:
+
+```bash
+sudo cp ops/chess-backup.service ops/chess-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now chess-backup.timer
+```
+
+To go back to a backup. This replaces everything in the database:
+
+```bash
+kubectl exec --stdin -n chess postgres-0 -- \
+  pg_restore --username chess --dbname chess --clean --if-exists --single-transaction \
+  < ~/backups/chess/chess-2026-12-27.dump
+```
+
 ## License
 
 GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans and Jersey 10, both under the Open Font License.
