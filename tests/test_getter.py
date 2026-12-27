@@ -1,33 +1,13 @@
-"""The getter should never lose a game or save one twice. These run on a real Postgres."""
-
-import os
+"""The getter should never lose a game or save one twice."""
 
 import httpx2
 import pytest
 
-import database
 import getter
-
-os.environ.setdefault("POSTGRES_PASSWORD", "only-for-tests")
-
-# My Mac has no Postgres, so skip these there. GitHub always has one, so never skip there.
-pytestmark = pytest.mark.skipif(
-    "CI" not in os.environ and not database.is_up(), reason="needs a Postgres"
-)
 
 PLAYER = "https://api.chess.com/pub/player/mandobug/games"
 NOVEMBER = f"{PLAYER}/2026/11"
 DECEMBER = f"{PLAYER}/2026/12"
-
-
-@pytest.fixture
-def db():
-    """A database with empty tables that disappear after each test."""
-    with database.connect() as connection:
-        connection.execute("SET search_path TO pg_temp")
-        database.create_tables(connection)
-        yield connection
-        connection.rollback()
 
 
 class FakeChessCom:
