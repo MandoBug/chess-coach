@@ -1,0 +1,9 @@
+[Unit]
+Description=Tell me on Discord that the chess backup failed
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mando
+ExecStart=/home/mando/Projects/chess-coach/ops/tell-discord.sh "The backup failed 4 times. On the box, run: journalctl -u chess-backup -n 30"
