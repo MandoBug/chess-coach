@@ -1,0 +1,16 @@
+[Unit]
+Description=Back up the chess database to Google Drive
+Wants=network-online.target
+After=network-online.target
+# Give up after 4 tries.
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=mando
+Environment=KUBECONFIG=/home/mando/.kube/config
+ExecStart=/home/mando/Projects/chess-coach/ops/backup.sh
+# The WiFi or Postgres may not be up yet, so try again in 10 minutes.
+Restart=on-failure
+RestartSec=10min
