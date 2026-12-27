@@ -1,15 +1,20 @@
 """The API. This is the only way the web page can reach the data."""
 
+from pathlib import Path
 from typing import Annotated
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import bugs
 import database
 
 app = FastAPI(title="Chess Coach")
+
+# The finished web page. It only exists after "npm run build", like in the image.
+WEB_PAGE = Path(__file__).parent / "web" / "dist"
 
 
 def open_database():
@@ -51,3 +56,17 @@ def try_to_fix(bug_id: int, attempt: Try, db: Database):
     if result is None:
         raise HTTPException(404, "There is no such bug, or that move is not possible.")
     return result
+
+
+@app.post("/bugs/{bug_id}/show-me")
+def show_me(bug_id: int, db: Database):
+    """Give up and see the answer, but only after 3 wrong tries today."""
+    good_moves = bugs.show_me(db, bug_id)
+    if good_moves is None:
+        raise HTTPException(409, "Try a few more times first.")
+    return {"good_moves": good_moves}
+
+
+# Last, so the page only gets the addresses that nothing above has taken.
+if WEB_PAGE.exists():
+    app.mount("/", StaticFiles(directory=WEB_PAGE, html=True))

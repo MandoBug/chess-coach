@@ -9,7 +9,7 @@ new=$(version < kustomization.yaml)
 
 if [ "$new" != "$old" ]; then
   echo "number=$new"
-elif ! git diff --quiet origin/main -- ':(glob)*.py' pyproject.toml uv.lock Dockerfile; then
+elif ! git diff --quiet origin/main -- ':(glob)*.py' pyproject.toml uv.lock Dockerfile web; then
   echo "The code changed, so raise newTag in kustomization.yaml." >&2
   exit 1
 fi

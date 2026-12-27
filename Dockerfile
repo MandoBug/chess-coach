@@ -1,3 +1,11 @@
+# First, build the web page. Only the finished files are kept, not Node.
+FROM node:26-slim AS page
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web ./
+RUN npm test && npm run build
+
 FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/
 WORKDIR /app
@@ -10,6 +18,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 
 COPY *.py ./
+COPY --from=page /web/dist web/dist
 
 # Use the packages uv just installed, and print logs right away.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
