@@ -1,0 +1,16 @@
+# Everything Kubernetes should run for Chess Coach.
+# The password is not here. It gets put in the cluster once, by hand.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: chess
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/postgres.yaml
+  - k8s/api.yaml
+
+# Raise this number when the code changes. GitHub builds the image with it.
+images:
+  - name: chess-coach
+    newName: ghcr.io/mandobug/chess-coach
+    newTag: "1"

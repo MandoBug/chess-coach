@@ -1,0 +1,5 @@
+# Keeps Chess Coach apart from the other projects on this server.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chess
