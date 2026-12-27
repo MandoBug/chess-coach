@@ -110,3 +110,26 @@ def test_says_how_many_games_are_still_being_checked(page, db):
     assert page.get("/bugs/next").json()["games_processing"] == 0
     db.execute("UPDATE games SET status = 'waiting'")
     assert page.get("/bugs/next").json()["games_processing"] == 1
+
+
+def test_three_strikes_and_i_can_see_the_answer(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    for move in ("a7a6", "b7b6"):
+        assert not try_move(page, bug, move).json()["can_show_me"]
+    assert page.post(f"/bugs/{bug}/show-me").status_code == 409
+
+    assert try_move(page, bug, "c7c6").json()["can_show_me"]
+    assert page.post(f"/bugs/{bug}/show-me").json() == {"good_moves": ["d8h4", "d7d5"]}
+
+
+def test_after_looking_the_bug_comes_back_tomorrow(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    for move in ("a7a6", "b7b6", "c7c6"):
+        try_move(page, bug, move)
+    page.post(f"/bugs/{bug}/show-me")
+    assert next_bug(page) is None
+
+    a_day_passes(db)
+    db.execute("UPDATE shown SET shown_at = shown_at - interval '1 day'")
+    back = next_bug(page)
+    assert (back["id"], back["times_solved"], back["can_show_me"]) == (bug, 0, False)

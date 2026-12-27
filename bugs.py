@@ -10,6 +10,7 @@ import rules
 # Days start at midnight where I live, not in London.
 TODAY = "(now() AT TIME ZONE 'America/Los_Angeles')::date"
 DAY_TRIED = "(tried_at AT TIME ZONE 'America/Los_Angeles')::date"
+DAY_SHOWN = "(shown_at AT TIME ZONE 'America/Los_Angeles')::date"
 
 
 def next_bug(db):
@@ -19,6 +20,7 @@ def next_bug(db):
         SELECT id, kind, position, ply, end_time, pgn
         FROM bugs JOIN games ON games.url = game_url
         WHERE id NOT IN (SELECT bug_id FROM solves WHERE good AND {DAY_TRIED} = {TODAY})
+          AND id NOT IN (SELECT bug_id FROM shown WHERE {DAY_SHOWN} = {TODAY})
         ORDER BY chance_lost DESC, id
         """
     ):
@@ -35,6 +37,7 @@ def next_bug(db):
                 "my_move": my_move,
                 "times_solved": solved,
                 "times_to_fix": rules.TIMES_TO_FIX,
+                "can_show_me": can_show_me(db, id),
             }
     return None
 
@@ -79,7 +82,28 @@ def try_move(db, bug_id, move):
         # Only shown once I got it right, so a wrong try never gives the answer away.
         "good_moves": good_moves if good else None,
         "times_solved": times_solved(db, bug_id),
+        "can_show_me": can_show_me(db, bug_id),
     }
+
+
+def can_show_me(db, bug_id):
+    """Three strikes: I can look at the answer after 3 wrong tries today."""
+    wrong = db.execute(
+        f"""
+        SELECT count(*) FROM solves
+        WHERE bug_id = %s AND NOT good AND {DAY_TRIED} = {TODAY}
+        """,
+        [bug_id],
+    ).fetchone()[0]
+    return wrong >= rules.STRIKES
+
+
+def show_me(db, bug_id):
+    """Return the good moves, and remember that I looked. Return None if it is too early."""
+    if not can_show_me(db, bug_id):
+        return None
+    db.execute("INSERT INTO shown (bug_id) VALUES (%s)", [bug_id])
+    return db.execute("SELECT good_moves FROM bugs WHERE id = %s", [bug_id]).fetchone()[0]
 
 
 def is_possible(position, move):

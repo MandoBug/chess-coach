@@ -8,7 +8,7 @@ This is still being built:
 - [x] The server updates itself when I merge
 - [x] Get my games from Chess.com every hour
 - [x] Find my worst move in each game with Stockfish
-- [ ] Fix a bug on a real board
+- [x] Fix a bug on a real board
 - [ ] Show where in the game I make the most mistakes
 
 ## The plan
@@ -25,12 +25,15 @@ flowchart LR
 - **Getter** asks Chess.com for my new games and saves them once.
 - **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
+- **Web page** shows one bug at a time. After 3 wrong tries I can look at the answer, but then it comes back tomorrow.
 
 ## Choices
 
 - **The checker is its own program.** Stockfish takes a while on each game, and the page should not have to wait for it.
 - **No message queue.** Chess.com already keeps every game, so if my server is off for a day, the app can ask again.
 - **Postgres instead of SQLite.** SQLite would be enough for one player. I picked Postgres to practice what teams use.
+- **The page never gets the answer early.** The API checks each move and only sends the answer once I find a good one or give up.
+- **The look is one folder.** `web/src/looks/block-world` has the colors, font, pieces and picture. A new look is a new folder, and nothing else changes.
 - **It shares a server with [Narrative Radar](https://github.com/MandoBug/narrative-radar).** Each one has its own namespace, database and memory limits, so one can't break the other.
 
 ## How a change gets to the server
@@ -50,7 +53,15 @@ uv run uvicorn api:app --reload
 
 Then open http://localhost:8000/health. It says which parts are working. The database will say `down` unless you have one running.
 
-Run the tests with `uv run pytest`.
+To work on the page, leave that running and open a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Run the tests with `uv run pytest`, and `npm test` inside `web`.
 
 **On Kubernetes:**
 
@@ -63,4 +74,4 @@ curl localhost:30400/health
 
 ## License
 
-GPL-3.0, the same as Stockfish and the Python `chess` library this is built on.
+GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans and Jersey 10, both under the Open Font License.

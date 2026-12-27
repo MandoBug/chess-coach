@@ -1,0 +1,22 @@
+// A look is only the picture, the colors, the font, the pieces and the words about progress.
+// To add one, make a folder like block-world and put it in this list. Nothing else changes.
+
+import type { ComponentType } from 'react'
+
+import { blockWorld } from './block-world'
+
+export interface Look {
+  /** The class on the page. The look's style.css only touches what is inside it. */
+  className: string
+  /** The one picture that carries the look. */
+  Picture: ComponentType
+  /** Draws how close a bug is to being fixed. */
+  Progress: ComponentType<{ solved: number; total: number }>
+  /** The words next to it. */
+  progressWords: (solved: number, total: number) => string
+}
+
+export const looks: Look[] = [blockWorld]
+
+// Later this comes from the look I picked.
+export const currentLook = looks[0]

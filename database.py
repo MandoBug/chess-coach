@@ -55,6 +55,12 @@ CREATE TABLE IF NOT EXISTS solves (
     move            text NOT NULL,
     good            boolean NOT NULL
 );
+
+-- Every time I gave up on a bug and looked at the answer.
+CREATE TABLE IF NOT EXISTS shown (
+    bug_id          integer NOT NULL REFERENCES bugs,
+    shown_at        timestamptz NOT NULL DEFAULT now()
+);
 """
 
 
