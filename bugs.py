@@ -1,0 +1,89 @@
+"""Pick the next bug to fix, and check my tries."""
+
+import io
+
+import chess
+import chess.pgn
+
+import rules
+
+# Days start at midnight where I live, not in London.
+TODAY = "(now() AT TIME ZONE 'America/Los_Angeles')::date"
+DAY_TRIED = "(tried_at AT TIME ZONE 'America/Los_Angeles')::date"
+
+
+def next_bug(db):
+    """Return the bug that cost me the most, out of the ones I still have to do today."""
+    for bug in db.execute(
+        f"""
+        SELECT id, kind, position, ply, end_time, pgn
+        FROM bugs JOIN games ON games.url = game_url
+        WHERE id NOT IN (SELECT bug_id FROM solves WHERE good AND {DAY_TRIED} = {TODAY})
+        ORDER BY chance_lost DESC, id
+        """
+    ):
+        id, kind, position, ply, played_on, pgn = bug
+        solved = times_solved(db, id)
+        if solved < rules.TIMES_TO_FIX:
+            their_move, my_move = moves_around(pgn, ply)
+            return {
+                "id": id,
+                "kind": kind,
+                "position": position,
+                "played_on": played_on,
+                "their_move": their_move,
+                "my_move": my_move,
+                "times_solved": solved,
+                "times_to_fix": rules.TIMES_TO_FIX,
+            }
+    return None
+
+
+def moves_around(pgn, ply):
+    """Return the move that made this position, and the one I played next in the real game."""
+    game = chess.pgn.read_game(io.StringIO(pgn))
+    moves = [move.uci() for move in game.mainline_moves()]
+    their_move = moves[ply - 2] if ply > 1 else None
+    return their_move, moves[ply - 1]
+
+
+def times_solved(db, bug_id):
+    """Count the days I got it right on my first try. More tries on the same day don't count."""
+    return db.execute(
+        f"""
+        SELECT count(*) FROM (
+            SELECT DISTINCT ON ({DAY_TRIED}) good FROM solves
+            WHERE bug_id = %s
+            ORDER BY {DAY_TRIED}, tried_at, id
+        ) AS first_tries
+        WHERE good
+        """,
+        [bug_id],
+    ).fetchone()[0]
+
+
+def try_move(db, bug_id, move):
+    """Save my try and say how good it was. Return None if there is no such bug or move."""
+    bug = db.execute("SELECT position, good_moves FROM bugs WHERE id = %s", [bug_id]).fetchone()
+    if bug is None or not is_possible(bug[0], move):
+        return None
+
+    good_moves = bug[1]
+    good = move in good_moves
+    db.execute(
+        "INSERT INTO solves (bug_id, move, good) VALUES (%s, %s, %s)", [bug_id, move, good]
+    )
+    return {
+        "good": good,
+        "best": move == good_moves[0],
+        # Only shown once I got it right, so a wrong try never gives the answer away.
+        "good_moves": good_moves if good else None,
+        "times_solved": times_solved(db, bug_id),
+    }
+
+
+def is_possible(position, move):
+    try:
+        return chess.Move.from_uci(move) in chess.Board(position).legal_moves
+    except chess.InvalidMoveError:
+        return False

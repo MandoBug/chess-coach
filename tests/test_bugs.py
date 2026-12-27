@@ -1,0 +1,112 @@
+"""Getting a bug to fix, and trying to fix it."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+import api
+
+# Black has checkmate with queen to h4 here, and played a pawn to d6 instead.
+PGN = "1. f3 e5 2. g4 d6 3. e4 *"
+POSITION = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
+
+
+@pytest.fixture
+def page(db):
+    """The web page, talking to an API that uses the test database."""
+    api.app.dependency_overrides[api.open_database] = lambda: db
+    yield TestClient(api.app)
+    api.app.dependency_overrides.clear()
+
+
+def add_bug(db, number, chance_lost, good_moves=("d8h4", "d7d5")):
+    url = f"https://www.chess.com/game/live/{number}"
+    db.execute(
+        """
+        INSERT INTO games (url, white, black, end_time, time_control, pgn, raw, status)
+        VALUES (%s, 'someone', 'MandoBug', now(), '600', %s, '{}', 'done')
+        """,
+        [url, PGN],
+    )
+    db.execute("INSERT INTO moves (game_url, ply, move) VALUES (%s, 4, 'd6')", [url])
+    return db.execute(
+        """
+        INSERT INTO bugs (game_url, ply, kind, position, good_moves, chance_lost)
+        VALUES (%s, 4, 'missed checkmate', %s, %s, %s) RETURNING id
+        """,
+        [url, POSITION, list(good_moves), chance_lost],
+    ).fetchone()[0]
+
+
+def try_move(page, bug, move):
+    return page.post(f"/bugs/{bug}/solves", json={"move": move})
+
+
+def next_bug(page):
+    return page.get("/bugs/next").json()["bug"]
+
+
+def a_day_passes(db):
+    db.execute("UPDATE solves SET tried_at = tried_at - interval '1 day'")
+
+
+def test_gives_me_the_bug_that_cost_the_most(page, db):
+    add_bug(db, 1, chance_lost=12)
+    big = add_bug(db, 2, chance_lost=49)
+
+    bug = next_bug(page)
+    assert bug["id"] == big
+    assert (bug["their_move"], bug["my_move"]) == ("g2g4", "d7d6")
+
+
+def test_never_sends_the_answer_before_i_find_it(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    assert "d8h4" not in page.get("/bugs/next").text
+    assert "d8h4" not in try_move(page, bug, "a7a6").text
+
+
+def test_tells_the_best_move_from_a_good_one(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+
+    good = try_move(page, bug, "d7d5").json()
+    assert (good["good"], good["best"]) == (True, False)
+    assert good["good_moves"] == ["d8h4", "d7d5"]
+
+    best = try_move(page, bug, "d8h4").json()
+    assert (best["good"], best["best"]) == (True, True)
+
+
+def test_a_wrong_first_try_means_today_does_not_count(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    try_move(page, bug, "a7a6")
+    assert try_move(page, bug, "d8h4").json()["times_solved"] == 0
+
+
+def test_sending_the_same_try_twice_counts_once(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    try_move(page, bug, "d8h4")
+    assert try_move(page, bug, "d8h4").json()["times_solved"] == 1
+
+
+def test_a_bug_comes_back_tomorrow_until_it_is_fixed(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    for _ in range(3):
+        assert next_bug(page)["id"] == bug
+        try_move(page, bug, "d8h4")
+        assert next_bug(page) is None
+        a_day_passes(db)
+    assert next_bug(page) is None
+
+
+def test_a_move_that_is_not_possible_is_not_a_try(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    assert try_move(page, bug, "a1a8").status_code == 404
+    assert try_move(page, bug, "banana").status_code == 404
+    assert try_move(page, 999, "d8h4").status_code == 404
+    assert db.execute("SELECT count(*) FROM solves").fetchone() == (0,)
+
+
+def test_says_how_many_games_are_still_being_checked(page, db):
+    add_bug(db, 1, chance_lost=49)
+    assert page.get("/bugs/next").json()["games_processing"] == 0
+    db.execute("UPDATE games SET status = 'waiting'")
+    assert page.get("/bugs/next").json()["games_processing"] == 1

@@ -8,6 +8,9 @@ from chess.engine import Mate
 # Any move that loses less than this is good enough to fix one.
 BIG_DROP = 10
 
+# A bug is fixed after I get it right on my first try this many times, on different days.
+TIMES_TO_FIX = 3
+
 # Missing a checkmate this many moves away is a bug, even if I was still winning.
 QUICK_MATE = Mate(2)
 
