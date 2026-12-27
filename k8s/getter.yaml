@@ -1,0 +1,32 @@
+# Gets my new games 5 minutes after every hour, then stops until the next one.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: getter
+spec:
+  schedule: "5 * * * *"
+  # Never run two at once.
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      # If it fails, wait for the next hour. Chess.com keeps the games.
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: getter
+              image: chess-coach
+              command: [python, getter.py]
+              env:
+                - name: POSTGRES_HOST
+                  value: postgres
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: passwords
+                      key: POSTGRES_PASSWORD
+              resources:
+                limits:
+                  memory: 256Mi

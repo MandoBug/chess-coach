@@ -12,3 +12,6 @@ wheels/
 # Passwords and Mac files
 .env
 .DS_Store
+
+# Real games, only for trying things on my Mac
+data/
