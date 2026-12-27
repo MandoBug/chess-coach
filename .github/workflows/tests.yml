@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   test:
@@ -25,16 +26,34 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
 
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest
+      - name: Check that the Kubernetes files fit together
+        run: kubectl kustomize . > /dev/null
 
       - name: Build the image
-        run: docker build --tag chess-coach .
+        run: docker build --tag chess-coach --label org.opencontainers.image.source=https://github.com/MandoBug/chess-coach .
       - name: Start it and check that it finds the database
         run: |
           docker run --detach --network host --env POSTGRES_PASSWORD=only-for-tests chess-coach
           curl --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors localhost:8000/health | tee health.json
           grep '"database":"up"' health.json
+
+      - name: Look for a new version number
+        id: version
+        if: github.event_name == 'pull_request'
+        run: bash .github/new_version.sh >> "$GITHUB_OUTPUT"
+      - name: Save the image on GitHub, so the server can download it
+        if: steps.version.outputs.number
+        env:
+          IMAGE: ghcr.io/mandobug/chess-coach:${{ steps.version.outputs.number }}
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag chess-coach "$IMAGE"
+          docker push "$IMAGE"
