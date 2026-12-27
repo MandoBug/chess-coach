@@ -1,0 +1,26 @@
+# Tells Argo CD to run whatever kustomization.yaml says on the main branch.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chess-coach
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MandoBug/chess-coach
+    targetRevision: main
+    path: .
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chess
+  syncPolicy:
+    automated:
+      # Delete what was removed from the repo, and undo changes made by hand.
+      prune: true
+      selfHeal: true
+  # Kubernetes fills in extra details here, so they never match the repo exactly.
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/volumeClaimTemplates
