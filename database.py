@@ -19,7 +19,33 @@ CREATE TABLE IF NOT EXISTS games (
     status          text NOT NULL DEFAULT 'waiting',
     checking_since  timestamptz,
     tries           integer NOT NULL DEFAULT 0
-)
+);
+
+CREATE TABLE IF NOT EXISTS moves (
+    game_url        text NOT NULL REFERENCES games,
+    -- Counts every turn by itself, so ply 5 is white's move 3.
+    ply             integer NOT NULL,
+    move            text NOT NULL,
+    -- What Stockfish says after this move, seen from white's side.
+    -- Either a score, where 100 is one pawn ahead, or checkmate in this many moves.
+    score           integer,
+    mate            integer,
+    seconds_left    real,
+    PRIMARY KEY (game_url, ply)
+);
+
+CREATE TABLE IF NOT EXISTS bugs (
+    id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    game_url        text NOT NULL,
+    ply             integer NOT NULL,
+    kind            text NOT NULL,
+    -- The board before my move, and the moves that would have been good, best first.
+    position        text NOT NULL,
+    good_moves      text[] NOT NULL,
+    chance_lost     real NOT NULL,
+    UNIQUE (game_url, ply),
+    FOREIGN KEY (game_url, ply) REFERENCES moves
+);
 """
 
 

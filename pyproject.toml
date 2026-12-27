@@ -5,6 +5,7 @@ description = "Turns my worst chess moves into puzzles"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "chess>=2.1.0",
     "fastapi>=0.168.5",
     "httpx2>=2.18.2",
     "psycopg[binary]>=3.3.11",

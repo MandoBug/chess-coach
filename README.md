@@ -7,7 +7,7 @@ This is still being built:
 - [x] A small API with its own Postgres, running on my home server
 - [x] The server updates itself when I merge
 - [x] Get my games from Chess.com every hour
-- [ ] Find my worst move in each game
+- [x] Find my worst move in each game with Stockfish
 - [ ] Fix a bug on a real board
 - [ ] Show where in the game I make the most mistakes
 
@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 - **Getter** asks Chess.com for my new games and saves them once.
-- **Checker** runs Stockfish on each new game and saves my worst move as a bug.
+- **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
 
 ## Choices
@@ -60,3 +60,7 @@ kubectl create secret generic passwords -n chess --from-literal=POSTGRES_PASSWOR
 kubectl apply -k .
 curl localhost:30400/health
 ```
+
+## License
+
+GPL-3.0, the same as Stockfish and the Python `chess` library this is built on.

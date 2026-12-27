@@ -30,6 +30,7 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
 
+      - run: sudo apt-get install -y stockfish
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest

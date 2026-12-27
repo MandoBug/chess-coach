@@ -1,0 +1,34 @@
+# Always running. Looks for a waiting game every 30 seconds.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checker
+  template:
+    metadata:
+      labels:
+        app: checker
+    spec:
+      containers:
+        - name: checker
+          image: chess-coach
+          command: [python, checker.py]
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: passwords
+                  key: POSTGRES_PASSWORD
+          # Stockfish takes all the CPU it can get, so stop it at 1 of the 4 cores.
+          resources:
+            requests:
+              cpu: 100m
+            limits:
+              cpu: "1"
+              memory: 512Mi
