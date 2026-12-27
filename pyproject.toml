@@ -1,7 +1,7 @@
 [project]
 name = "chess-coach"
 version = "0.1.0"
-description = "Add your description here"
+description = "Turns my worst chess moves into puzzles"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
@@ -16,3 +16,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
