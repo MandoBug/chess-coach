@@ -7,9 +7,11 @@
   --button: #ffcf70;
   --button-text: #2a1d08;
   --last-move: #ffb84d;
+  --check: #e0523f;
   --light-square: #d8c69c;
   --dark-square: #73906c;
   --font: 'Clear Numbers', 'Pixelify Sans', sans-serif;
+  word-spacing: 0.1em;
 }
 
 /* The 5 in Pixelify Sans looks like an S, so squares like e5 were hard to read. */
