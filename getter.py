@@ -1,13 +1,11 @@
 """Get my new games from Chess.com and save them. Runs once an hour on the server."""
 
-import os
-
 import httpx2
 from psycopg.types.json import Jsonb
 
 import database
+from player import PLAYER
 
-PLAYER = os.environ.get("PLAYER", "mandobug")
 MONTHS = f"https://api.chess.com/pub/player/{PLAYER}/games/archives"
 
 # Chess.com turns away programs that don't say who they are.

@@ -11,8 +11,8 @@ import chess.pgn
 
 import database
 import rules
+from player import PLAYER
 
-PLAYER = os.environ.get("PLAYER", "mandobug")
 STOCKFISH = os.environ.get("STOCKFISH", "/usr/games/stockfish")
 
 # How far ahead Stockfish looks. Higher is slower and a little smarter.
