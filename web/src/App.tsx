@@ -1,19 +1,48 @@
 import { useEffect, useState } from 'react'
 
 import { FixBugs } from './FixBugs'
+import { currentLook } from './looks'
 import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
 
-/** Three pages: fix a bug, see where I slip up, or see how I'm doing. */
+const PAGES = [
+  { address: '#', name: 'Fix bugs', Content: FixBugs },
+  { address: '#games', name: 'My games', Content: MyGames },
+  { address: '#stats', name: 'Stats', Content: MyStats },
+]
+
+/** The picture and the links stay put. Only the page in front of them changes. */
 export function App() {
-  switch (useAddress()) {
-    case '#games':
-      return <MyGames />
-    case '#stats':
-      return <MyStats />
-    default:
-      return <FixBugs />
-  }
+  const { className, Picture } = currentLook
+  const address = useAddress()
+  const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
+
+  return (
+    <main className={`page ${className}`}>
+      <nav>
+        {PAGES.map((page) => (
+          <a
+            key={page.address}
+            href={page.address}
+            aria-current={page === here ? 'page' : undefined}
+          >
+            {page.name}
+          </a>
+        ))}
+      </nav>
+
+      <div className="picture">
+        <Picture />
+      </div>
+
+      {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
+      {PAGES.map((page) => (
+        <section key={page.address} className="content" hidden={page !== here}>
+          <page.Content open={page === here} />
+        </section>
+      ))}
+    </main>
+  )
 }
 
 /** The part of the address after the #, so the back button and reload both work. */

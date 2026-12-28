@@ -1,38 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
-
-import { getInsights, type Insights, type Part } from './api'
+import { getInsights, type Part } from './api'
 import { gamesInWords, lossesInWords, movesInWords, slowest, timeInWords, whatIsTrue } from './insights'
 import { Page } from './Page'
+import { useAnswer } from './useAnswer'
 
 /** Where my time goes and where my bugs are, in each part of a game. */
-export function MyGames() {
-  const [insights, setInsights] = useState<Insights | null>(null)
-  const [noServer, setNoServer] = useState(false)
-
-  const load = useCallback(async () => {
-    try {
-      setInsights(await getInsights())
-      setNoServer(false)
-    } catch {
-      setNoServer(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+export function MyGames({ open }: { open: boolean }) {
+  const { answer: insights, noServer, askAgain } = useAnswer(getInsights, open)
 
   const { title, detail } = whatIsTrue(insights, noServer)
   const longest = Math.max(1, ...(insights?.parts.map((part) => part.seconds) ?? []))
 
   return (
     <Page
-      here="#games"
       title={title}
       detail={detail}
       actions={
         noServer ? (
-          <button onClick={load}>Try again</button>
+          <button onClick={askAgain}>Try again</button>
         ) : (
           <span>{insights && lossesInWords(insights)}</span>
         )
