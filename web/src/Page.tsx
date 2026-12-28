@@ -2,25 +2,35 @@ import type { ReactNode } from 'react'
 
 import { currentLook } from './looks'
 
+const PAGES = [
+  { address: '#', name: 'Fix bugs' },
+  { address: '#games', name: 'My games' },
+  { address: '#stats', name: 'Stats' },
+]
+
 interface Props {
+  /** The address of this page. */
+  here: string
   title: string
   detail: string
-  /** The way to the other page. */
-  link: { to: string; words: string }
   /** The big thing: the board, or my numbers. */
   children?: ReactNode
   actions?: ReactNode
 }
 
 /** What every page has: the picture, a few words, one big thing and the buttons. */
-export function Page({ title, detail, link, children, actions }: Props) {
+export function Page({ here, title, detail, children, actions }: Props) {
   const { className, Picture } = currentLook
 
   return (
     <main className={`page ${className}`}>
-      <a className="other-page" href={link.to}>
-        {link.words}
-      </a>
+      <nav>
+        {PAGES.map(({ address, name }) => (
+          <a key={address} href={address} aria-current={address === here ? 'page' : undefined}>
+            {name}
+          </a>
+        ))}
+      </nav>
 
       <div className="picture">
         <Picture />

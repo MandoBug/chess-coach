@@ -72,7 +72,6 @@ button:focus-visible {
 }
 
 /* The words and the board stay in front of the picture. */
-.other-page,
 .words,
 .board-space,
 .actions {
@@ -80,16 +79,31 @@ button:focus-visible {
   z-index: 1;
 }
 
-/* The way to the other page, in the top corner. */
-.page .other-page {
+/* The way to the other pages, along the top. On a phone the picture stays clear in between. */
+.page nav {
   position: absolute;
+  z-index: 2;
   top: env(safe-area-inset-top);
-  right: 12px;
-  padding: 14px 12px;
-  color: var(--text);
-  font-size: 18px;
+  right: 8px;
+  left: 14px;
+  display: flex;
+  font-size: 16px;
   font-weight: 500;
+}
+
+.page nav a {
+  padding: 14px 8px;
+  color: var(--text);
   text-underline-offset: 5px;
+}
+
+.page nav a:first-child {
+  margin-right: auto;
+}
+
+.page nav a[aria-current] {
+  color: var(--quiet-text);
+  text-decoration: none;
 }
 
 a:focus-visible {
@@ -155,6 +169,114 @@ a:focus-visible {
 /* One part only stands out once there are enough games to say so. */
 .parts .stands-out .bar {
   background: var(--button);
+}
+
+/* Stats: my rating over time, and my last games under it. */
+
+.stats {
+  height: 100%;
+  padding: 0 24px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4%;
+  font-size: clamp(15px, 2.7cqw, 20px);
+}
+
+.rating-line {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 0.7em 0.7em 0 2.8em;
+}
+
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.plot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.plot polyline {
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The round numbers, each with a faint line across. */
+.plot .scale {
+  position: absolute;
+  right: 0;
+  left: -2.8em;
+  border-top: 1px solid color-mix(in srgb, var(--quiet-text) 22%, transparent);
+  margin-top: -0.5px;
+  color: var(--quiet-text);
+  font-size: 0.85em;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.days {
+  padding-top: 0.6em;
+  display: flex;
+  justify-content: space-between;
+  color: var(--quiet-text);
+  font-size: 0.85em;
+}
+
+/* A filled mark is a win. An empty one is a loss, and half full is a draw. */
+.mark {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 3px solid var(--text);
+  background: var(--behind-marks);
+}
+
+.mark.won {
+  background: var(--text);
+}
+
+.mark.drew {
+  background: linear-gradient(90deg, var(--text) 50%, var(--behind-marks) 50%);
+}
+
+.plot .mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.plot .mark.chosen {
+  outline: 3px solid var(--button);
+  outline-offset: 2px;
+}
+
+.stats table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.stats td {
+  padding: 0.32em 0.5em 0.32em 0;
+  color: var(--quiet-text);
+  white-space: nowrap;
+}
+
+.stats td:first-child,
+.stats td:nth-child(4),
+.stats .chosen td {
+  color: var(--text);
+}
+
+.stats td:nth-child(n + 4) {
+  padding-right: 0;
+  text-align: right;
 }
 
 /* The board */
@@ -269,6 +391,11 @@ a:focus-visible {
 }
 
 @media (max-width: 899px) {
+  /* Keep the island below the links, when there is room. */
+  .picture {
+    padding-top: 36px;
+  }
+
   button {
     padding: 12px 16px;
     font-size: 19px;
@@ -277,6 +404,10 @@ a:focus-visible {
 
 /* Safari's bars take a lot of room, so leave more of it for the picture. */
 @media (max-height: 720px) and (max-width: 899px) {
+  .picture {
+    padding-top: 0;
+  }
+
   .words {
     height: 134px;
   }
@@ -335,7 +466,14 @@ a:focus-visible {
     grid-area: 1 / 2 / span 3;
   }
 
-  .parts {
+  .parts,
+  .stats {
     padding: 0;
+  }
+
+  .page nav {
+    right: 40px;
+    left: 40px;
+    font-size: 18px;
   }
 }

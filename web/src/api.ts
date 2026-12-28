@@ -45,6 +45,23 @@ export interface Insights {
   parts: Part[]
 }
 
+/** One rated game, with my rating after it. */
+export interface RatedGame {
+  played_on: string
+  color: 'white' | 'black'
+  rating: number
+  result: 'won' | 'lost' | 'drew'
+  how: string
+}
+
+export interface Stats {
+  /** Like "rapid". Each kind of game has its own rating. */
+  kind: string | null
+  games: RatedGame[]
+}
+
+export const getStats = () => ask<Stats>('/stats')
+
 export const getInsights = () => ask<Insights>('/insights')
 
 export const getNextBug = () => ask<NextBug>('/bugs/next')

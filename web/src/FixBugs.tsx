@@ -77,9 +77,9 @@ export function FixBugs() {
 
   return (
     <Page
+      here="#"
       title={title}
       detail={detail}
-      link={{ to: '#games', words: 'My games' }}
       actions={
         <>
           {bug && step.name !== 'exploring' && (
