@@ -110,12 +110,12 @@ def show_me(db, bug_id):
 
 
 def reasons(db, bug_id):
-    """Say why my old move was bad and why each good one is good, like {"d8h4": "..."}.
+    """Say why my old move was bad and why each good one is good, with the best reply to each.
 
     Return None if the checker has not looked into this bug yet.
     """
-    found = db.execute("SELECT move, next_moves FROM lines WHERE bug_id = %s", [bug_id])
-    lines = {move: [chess.Move.from_uci(next) for next in line] for move, line in found}
+    rows = db.execute("SELECT move, next_moves FROM lines WHERE bug_id = %s", [bug_id])
+    lines = {move: [chess.Move.from_uci(next) for next in line] for move, line in rows}
     if not lines:
         return None
 
@@ -125,12 +125,15 @@ def reasons(db, bug_id):
     board = chess.Board(position)
     best = chess.Move.from_uci(good_moves[0])
     missed = why.checkmate_in(board, best, lines[good_moves[0]]) if kind != "worst move" else None
-    return {
-        move: why.why_good(board, chess.Move.from_uci(move), line)
-        if move in good_moves
-        else why.why_bad(board, chess.Move.from_uci(move), line, missed)
-        for move, line in lines.items()
-    }
+    found = {}
+    for move, line in lines.items():
+        played = chess.Move.from_uci(move)
+        if move in good_moves:
+            reason = why.why_good(board, played, line)
+        else:
+            reason = why.why_bad(board, played, line, missed)
+        found[move] = {"reason": reason, "reply": line[0].uci() if line else None}
+    return found
 
 
 def is_possible(position, move):

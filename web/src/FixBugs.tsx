@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { getNextBug, type NextBug, showMe, tryMove } from './api'
+import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
+import { makeCards } from './cards'
 import { positionAfter, whoseTurn } from './explore'
 import { currentLook } from './looks'
 import { type Step, whatToSay } from './messages'
@@ -38,8 +39,9 @@ export function FixBugs() {
   const onMove = useCallback(
     async (move: string) => {
       if (!bug) return
-      if (step.name === 'exploring') {
-        setStep({ name: 'exploring', moves: [...step.moves, move] })
+      // Moving a piece on a card, or after the last one, is just playing around.
+      if (step.name === 'exploring' || step.name === 'cards') {
+        setStep({ name: 'exploring', moves: [...movesPlayed(step), move] })
         return
       }
       setStep({ name: 'checking' })
@@ -61,8 +63,8 @@ export function FixBugs() {
   const lookAtAnswer = async () => {
     if (!bug) return
     try {
-      const { good_moves } = await showMe(bug)
-      setStep({ name: 'shown', goodMoves: good_moves })
+      const { good_moves, why } = await showMe(bug)
+      setStep({ name: 'shown', goodMoves: good_moves, why })
     } catch {
       setStep({ name: 'no server' })
     }
@@ -73,6 +75,9 @@ export function FixBugs() {
   const { title, detail } = whatToSay(step, bug)
   const moves = movesPlayed(step)
   const done = step.name === 'solved' || step.name === 'shown'
+  const cards = bug ? cardsFor(bug, step) : []
+  const showCard = (at: number) =>
+    at < cards.length ? setStep({ name: 'cards', cards, at }) : explore()
   const solved = step.name === 'solved' ? step.answer.times_solved : (bug?.times_solved ?? 0)
 
   return (
@@ -82,7 +87,7 @@ export function FixBugs() {
       detail={detail}
       actions={
         <>
-          {bug && step.name !== 'exploring' && (
+          {bug && step.name !== 'exploring' && step.name !== 'cards' && (
             <div className="progress">
               <Progress solved={solved} total={bug.times_to_fix} />
               {!done && <span>{progressWords(solved, bug.times_to_fix)}</span>}
@@ -90,8 +95,19 @@ export function FixBugs() {
           )}
           {done && (
             <div className="buttons">
-              <button className="quiet" onClick={() => explore()}>
-                Explore
+              <button className="quiet" onClick={() => showCard(0)}>
+                {cards.length ? 'See why' : 'Explore'}
+              </button>
+              <button onClick={loadNextBug}>Next bug</button>
+            </div>
+          )}
+          {step.name === 'cards' && (
+            <div className="buttons">
+              <button className="quiet" disabled={step.at === 0} onClick={() => showCard(step.at - 1)}>
+                Back
+              </button>
+              <button className="quiet" onClick={() => showCard(step.at + 1)}>
+                {step.at < cards.length - 1 ? 'More' : 'Explore'}
               </button>
               <button onClick={loadNextBug}>Next bug</button>
             </div>
@@ -120,8 +136,8 @@ export function FixBugs() {
           position={positionAfter(bug.position, moves)}
           mySide={whoseTurn(bug.position)}
           lastMove={moves.at(-1) ?? bug.their_move}
-          arrow={bestMove(step)}
-          canMove={['my turn', 'wrong', 'exploring'].includes(step.name)}
+          arrow={whereToPoint(step)}
+          canMove={['my turn', 'wrong', 'cards', 'exploring'].includes(step.name)}
           resets={resets}
           onMove={onMove}
         />
@@ -135,12 +151,25 @@ export function FixBugs() {
 /** Every move on the board since the bug started. */
 function movesPlayed(step: Step): string[] {
   if (step.name === 'solved') return [step.move]
+  if (step.name === 'cards') return [step.cards[step.at].move]
   if (step.name === 'exploring') return step.moves
   return []
 }
 
-/** Point at the best move, but only once I found a good one or asked to see it. */
-function bestMove(step: Step): string | null {
+/** The moves I can flip through once a bug is done. */
+function cardsFor(bug: Bug, step: Step) {
+  if (step.name === 'cards') return step.cards
+  if (step.name === 'solved') return makeCards(bug, step.answer.good_moves!, step.answer.why)
+  if (step.name === 'shown') return makeCards(bug, step.goodMoves, step.why)
+  return []
+}
+
+/** Point at the best move once I'm done, or at what they do about my old move. */
+function whereToPoint(step: Step): string | null {
+  if (step.name === 'cards') {
+    const card = step.cards[step.at]
+    return card.kind === 'old' ? card.reply : null
+  }
   if (step.name === 'shown') return step.goodMoves[0]
   if (step.name === 'solved' && !step.answer.best) return step.answer.good_moves![0]
   return null

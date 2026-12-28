@@ -8,6 +8,9 @@ const PAGES = [
   { address: '#stats', name: 'Stats' },
 ]
 
+/** More letters than this get a little smaller, so they still fit on a phone. */
+const ROOM_FOR_WORDS = 105
+
 interface Props {
   /** The address of this page. */
   here: string
@@ -38,7 +41,7 @@ export function Page({ here, title, detail, children, actions }: Props) {
 
       <div className="words" aria-live="polite">
         <h1>{title}</h1>
-        <p>{detail}</p>
+        <p className={detail.length > ROOM_FOR_WORDS ? 'long' : ''}>{detail}</p>
       </div>
 
       {children && <div className="board-space">{children}</div>}
