@@ -159,7 +159,7 @@
 .block-world .water {
   background: #a9d3ea;
   opacity: 0;
-  animation: fall 2.6s linear infinite;
+  animation: pour 2.6s linear infinite;
 }
 
 .block-world .ladybug {
@@ -220,7 +220,7 @@
   100% { opacity: 0.8; }
 }
 
-@keyframes fall {
+@keyframes pour {
   0% { transform: translateY(0); opacity: 0; }
   12% { opacity: 0.9; }
   80% { opacity: 0.55; }
