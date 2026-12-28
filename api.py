@@ -6,11 +6,12 @@ from typing import Annotated
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import bugs
 import database
 import insights
+import settings
 import stats
 
 app = FastAPI(title="Chess Coach")
@@ -31,6 +32,12 @@ class Try(BaseModel):
     """A move as from and to, like e2e4."""
 
     move: str
+
+
+class Pick(BaseModel):
+    """The look I picked, like block-world."""
+
+    look: str = Field(max_length=50)
 
 
 @app.get("/health")
@@ -79,6 +86,19 @@ def get_insights(db: Database):
 def get_stats(db: Database):
     """Show me my rating after every game, and how each one ended."""
     return stats.my_stats(db)
+
+
+@app.get("/look")
+def get_look(db: Database):
+    """Tell me which look I picked last, on any device."""
+    return {"look": settings.look(db)}
+
+
+@app.put("/look")
+def save_look(pick: Pick, db: Database):
+    """Save the look I picked."""
+    settings.save_look(db, pick.look)
+    return pick
 
 
 # Last, so the page only gets the addresses that nothing above has taken.

@@ -8,5 +8,7 @@ export default defineConfig({
   plugins: [react()],
   // Let the tests read the styles too. Without this they are empty.
   test: { css: true },
-  server: { proxy: { '/bugs': api, '/insights': api, '/stats': api, '/health': api } },
+  server: {
+    proxy: { '/bugs': api, '/insights': api, '/stats': api, '/look': api, '/health': api },
+  },
 })

@@ -69,6 +69,12 @@ CREATE TABLE IF NOT EXISTS shown (
     bug_id          integer NOT NULL REFERENCES bugs,
     shown_at        timestamptz NOT NULL DEFAULT now()
 );
+
+-- What I picked in the app. One row for each thing I can pick.
+CREATE TABLE IF NOT EXISTS settings (
+    name            text PRIMARY KEY,
+    value           text NOT NULL
+);
 """
 
 

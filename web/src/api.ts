@@ -82,12 +82,17 @@ export const tryMove = (bug: Bug, move: string) =>
 export const showMe = (bug: Bug) =>
   ask<{ good_moves: string[]; why: Reasons }>(`/bugs/${bug.id}/show-me`, {})
 
+/** The name of the look I picked last on any device. Null if I never picked one. */
+export const getLook = () => ask<{ look: string | null }>('/look')
+
+export const putLook = (look: string) => ask('/look', { look }, 'PUT')
+
 /** Ask with GET, or with POST if there is something to send. */
-async function ask<T>(address: string, send?: object): Promise<T> {
+async function ask<T>(address: string, send?: object, method = 'POST'): Promise<T> {
   const answer = await fetch(
     address,
     send && {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(send),
     },
