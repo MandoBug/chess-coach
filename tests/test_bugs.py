@@ -115,6 +115,16 @@ def test_a_bug_comes_back_tomorrow_until_it_is_fixed(page, db):
     assert next_bug(page) is None
 
 
+def test_a_bug_counts_as_fixed_after_3_good_days(page, db):
+    fixed, almost = add_bug(db, 1, chance_lost=49), add_bug(db, 2, chance_lost=12)
+    for day in range(3):
+        assert page.get("/bugs/fixed").json() == {"count": 0}
+        try_move(page, fixed, "d8h4")
+        try_move(page, almost, "d8h4" if day < 2 else "a7a6")
+        a_day_passes(db)
+    assert page.get("/bugs/fixed").json() == {"count": 1}
+
+
 def test_a_move_that_is_not_possible_is_not_a_try(page, db):
     bug = add_bug(db, 1, chance_lost=49)
     assert try_move(page, bug, "a1a8").status_code == 404

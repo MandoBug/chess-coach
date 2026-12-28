@@ -14,8 +14,8 @@ export interface Look {
   className: string
   /** The color at the top of the picture, so the browser's own bar matches it. */
   sky: string
-  /** The one picture that carries the look. */
-  Picture: ComponentType
+  /** The one picture that carries the look. It grows a little with every bug I fix. */
+  Picture: ComponentType<{ fixed: number }>
   /** Draws how close a bug is to being fixed. */
   Progress: ComponentType<{ solved: number; total: number }>
   /** The words next to it. */
