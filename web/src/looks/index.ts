@@ -3,6 +3,7 @@
 
 import type { ComponentType } from 'react'
 
+import type { PageChange } from '../usePageChange'
 import { blockWorld } from './block-world'
 
 export interface Look {
@@ -14,6 +15,8 @@ export interface Look {
   Progress: ComponentType<{ solved: number; total: number }>
   /** The words next to it. */
   progressWords: (solved: number, total: number) => string
+  /** How long a page change takes. style.css says what .leaving and .arriving look like. */
+  pageChange: PageChange
 }
 
 export const looks: Look[] = [blockWorld]
