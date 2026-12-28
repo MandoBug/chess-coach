@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 
 import { FixBugs } from './FixBugs'
-import { currentLook } from './looks'
+import { LookWheel } from './LookWheel'
 import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
+import { useLook } from './useLook'
 import { usePageChange } from './usePageChange'
 
 const PAGES = [
@@ -14,13 +15,16 @@ const PAGES = [
 
 /** The picture and the links stay put. Only the page in front of them changes. */
 export function App() {
-  const { className, Picture, pageChange } = currentLook
+  const { look, turnWheel } = useLook()
+  const { className, sky, Picture, pageChange } = look
   const address = useAddress()
   const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
   const { shown, phase } = usePageChange(here, pageChange)
 
   return (
     <main className={`page ${className}`}>
+      <meta name="theme-color" content={sky} />
+
       <nav>
         {PAGES.map((page) => (
           <a
@@ -31,6 +35,7 @@ export function App() {
             {page.name}
           </a>
         ))}
+        <LookWheel look={look} onTurn={turnWheel} />
       </nav>
 
       <div className="picture">
@@ -40,7 +45,7 @@ export function App() {
       {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
       {PAGES.map((page) => (
         <section key={page.address} className={`content ${phase}`} hidden={page !== shown}>
-          <page.Content open={page === here} />
+          <page.Content open={page === here} look={look} />
         </section>
       ))}
     </main>

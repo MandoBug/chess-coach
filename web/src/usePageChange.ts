@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { wantsLessMotion } from './motion'
+
 export interface PageChange {
   /** How long the old page takes to go, and the new one to come in. In milliseconds. */
   leave: number
@@ -38,5 +40,3 @@ export function usePageChange<T>(wanted: T, { leave, arrive }: PageChange) {
 
   return { shown, phase }
 }
-
-const wantsLessMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
