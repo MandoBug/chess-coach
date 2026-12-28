@@ -18,6 +18,11 @@ body {
   font-variant-ligatures: none;
 }
 
+/* The page I'm on. Its words, board and buttons take their own places next to the picture. */
+.content:not([hidden]) {
+  display: contents;
+}
+
 .words h1 {
   margin: 0;
   font-weight: 600;

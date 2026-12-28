@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 
 import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
@@ -9,7 +9,7 @@ import { type Step, whatToSay } from './messages'
 import { Page } from './Page'
 
 /** One bug at a time: what should I have played? */
-export function FixBugs() {
+export function FixBugs({ open }: { open: boolean }) {
   const { Progress, progressWords } = currentLook
   const [next, setNext] = useState<NextBug | null>(null)
   const [step, setStep] = useState<Step>({ name: 'loading' })
@@ -32,9 +32,13 @@ export function FixBugs() {
     }
   }, [])
 
+  // Look for a bug when the page opens, but never swap one I'm still working on.
+  const onOpen = useEffectEvent(() => {
+    if (!bug || step.name === 'no server') void loadNextBug()
+  })
   useEffect(() => {
-    void loadNextBug()
-  }, [loadNextBug])
+    if (open) onOpen()
+  }, [open])
 
   const onMove = useCallback(
     async (move: string) => {
@@ -82,7 +86,6 @@ export function FixBugs() {
 
   return (
     <Page
-      here="#"
       title={title}
       detail={detail}
       actions={

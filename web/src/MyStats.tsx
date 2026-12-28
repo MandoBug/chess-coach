@@ -1,48 +1,35 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 
-import { getStats, type RatedGame, type Stats } from './api'
+import { getStats, type RatedGame } from './api'
 import { Page } from './Page'
 import { RatingLine } from './RatingLine'
 import { changes, day, ratingInWords, recordInWords, withSign } from './stats'
+import { useAnswer } from './useAnswer'
 
 /** As many as fit under the chart on a small phone. */
 const LAST_GAMES = 5
 
 /** My rating over time, and how my last games ended. */
-export function MyStats() {
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [noServer, setNoServer] = useState(false)
-
-  const load = useCallback(async () => {
-    try {
-      setStats(await getStats())
-      setNoServer(false)
-    } catch {
-      setNoServer(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+export function MyStats({ open }: { open: boolean }) {
+  const { answer: stats, noServer, askAgain } = useAnswer(getStats, open)
 
   const { title, detail } = ratingInWords(stats, noServer)
 
   return (
     <Page
-      here="#stats"
       title={title}
       detail={detail}
       actions={
         noServer ? (
-          <button onClick={load}>Try again</button>
+          <button onClick={askAgain}>Try again</button>
         ) : (
           <span>{stats && recordInWords(stats.games)}</span>
         )
       }
     >
       {stats && stats.games.length > 0 ? (
-        <RatingAndGames games={stats.games} />
+        // A new game starts it over, so it points at the newest one again.
+        <RatingAndGames key={stats.games.length} games={stats.games} />
       ) : (
         !stats && !noServer && <div />
       )}
