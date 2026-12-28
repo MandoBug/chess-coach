@@ -1,5 +1,5 @@
 import type { Look } from './looks'
-import type { Direction } from './useLook'
+import type { Direction } from './turnThePage'
 
 /** Two arrows that turn the whole app to another look. In between is a small piece of this one. */
 export function LookWheel({ look, onTurn }: { look: Look; onTurn: (to: Direction) => void }) {
