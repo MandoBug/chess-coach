@@ -15,4 +15,4 @@ resources:
 images:
   - name: chess-coach
     newName: ghcr.io/mandobug/chess-coach
-    newTag: "12"
+    newTag: "13"

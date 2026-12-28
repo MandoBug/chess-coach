@@ -1,0 +1,257 @@
+/* Cherry blossoms: one big branch at night, and a flower that opens with every fixed bug. */
+
+.cherry-blossoms {
+  --background: #140d14;
+  --text: #fbeff3;
+  --quiet-text: #cdb2c0;
+  --button: #ffa9c6;
+  --button-text: #2b1020;
+  --selected: #ffd98a;
+  --can-move: #4a1d35;
+  --last-move: #ff8fb4;
+  --check: #d3264f;
+  --bar: #a86a86;
+  --behind-marks: #2a1626;
+  --light-square: #efd3dc;
+  --dark-square: #a2627c;
+  --font: 'Gabarito', sans-serif;
+}
+
+.cherry-blossoms button {
+  border-radius: 14px;
+}
+
+.cherry-blossoms .bar {
+  border-radius: 99px;
+}
+
+.cherry-blossoms .mark {
+  border-radius: 50%;
+}
+
+/* Pieces */
+
+.cherry-blossoms piece {
+  background: center / contain no-repeat;
+}
+
+.cherry-blossoms piece.white.king { background-image: url(./pieces/wK.svg); }
+.cherry-blossoms piece.white.queen { background-image: url(./pieces/wQ.svg); }
+.cherry-blossoms piece.white.rook { background-image: url(./pieces/wR.svg); }
+.cherry-blossoms piece.white.bishop { background-image: url(./pieces/wB.svg); }
+.cherry-blossoms piece.white.knight { background-image: url(./pieces/wN.svg); }
+.cherry-blossoms piece.white.pawn { background-image: url(./pieces/wP.svg); }
+.cherry-blossoms piece.black.king { background-image: url(./pieces/bK.svg); }
+.cherry-blossoms piece.black.queen { background-image: url(./pieces/bQ.svg); }
+.cherry-blossoms piece.black.rook { background-image: url(./pieces/bR.svg); }
+.cherry-blossoms piece.black.bishop { background-image: url(./pieces/bB.svg); }
+.cherry-blossoms piece.black.knight { background-image: url(./pieces/bN.svg); }
+.cherry-blossoms piece.black.pawn { background-image: url(./pieces/bP.svg); }
+
+/* Progress flowers. The last one is always the full bloom. */
+
+.cherry-blossoms .flowers {
+  flex: none;
+  display: flex;
+}
+
+.cherry-blossoms .flowers i {
+  position: relative;
+  width: 30px;
+  height: 32px;
+}
+
+.cherry-blossoms .flowers i::before,
+.cherry-blossoms .flowers i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(./flowers-closed.webp) 100% / 300% 100%;
+}
+
+.cherry-blossoms .flowers i:nth-last-child(2)::before,
+.cherry-blossoms .flowers i:nth-last-child(2)::after {
+  background-position-x: 50%;
+}
+
+.cherry-blossoms .flowers i:nth-last-child(3)::before,
+.cherry-blossoms .flowers i:nth-last-child(3)::after {
+  background-position-x: 0;
+}
+
+.cherry-blossoms .flowers i::after {
+  background-image: url(./flowers-open.webp);
+  opacity: 0;
+  scale: 0.5;
+  transition: 700ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.cherry-blossoms .flowers .open::after {
+  opacity: 1;
+  scale: 1;
+}
+
+/* The night fills the screen, and the branch grows in from the left. */
+
+.cherry-blossoms .blossoms {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.cherry-blossoms .night {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cherry-blossoms .branch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  aspect-ratio: 780 / 480;
+  transform-origin: 0 0;
+  animation: sway 6.5s ease-in-out infinite alternate;
+}
+
+.cherry-blossoms .branch picture img {
+  width: 100%;
+}
+
+.cherry-blossoms .caterpillar {
+  position: absolute;
+  top: 42%;
+  left: 60%;
+  width: 11%;
+  rotate: 5deg;
+  transform-origin: 100% 100%;
+  animation: inch 2.4s ease-in-out infinite;
+}
+
+/* On a short phone the branch hangs behind the links, so it starts out of the dark. */
+@media (max-height: 720px) and (max-width: 899px) {
+  .cherry-blossoms .branch {
+    top: 24px;
+    mask: linear-gradient(transparent, #000 30%);
+  }
+}
+
+@media (min-width: 900px) {
+  .cherry-blossoms .branch {
+    position: fixed;
+    top: 380px;
+    width: min(44vw, (100dvh - 380px) * 1.08, 720px);
+    height: auto;
+    aspect-ratio: 1200 / 1120;
+  }
+
+  .cherry-blossoms .caterpillar {
+    top: 43.6%;
+    left: 61.5%;
+    width: 8%;
+    rotate: 8deg;
+  }
+
+  .cherry-blossoms .progress .flowers i {
+    width: 41px;
+    height: 44px;
+  }
+}
+
+.cherry-blossoms .petal {
+  position: fixed;
+  background: url(./petals.webp) 0 0 / 800% 100%;
+  opacity: 0;
+  animation:
+    fall linear infinite,
+    turn ease-in-out infinite alternate;
+}
+
+/* Changing pages: a gust carries the old one off, and the new one is there behind it. */
+
+.cherry-blossoms .content::before {
+  --width: max(110vw, 170vh);
+
+  content: '';
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: var(--width);
+  height: 100%;
+  background: url(./gust.webp) center / 100% 100%;
+  pointer-events: none;
+  translate: -100%;
+}
+
+.cherry-blossoms .leaving::before {
+  animation: gust-in 300ms ease-in both;
+}
+
+.cherry-blossoms .arriving::before {
+  animation: gust-out 450ms ease-out both;
+}
+
+/* Both go from left to right, like the wind. */
+.cherry-blossoms .leaving > * {
+  mask: linear-gradient(90deg, transparent 33%, #000 67%) 0 0 / 300% 100%;
+  animation: sweep 300ms ease-in both;
+}
+
+.cherry-blossoms .arriving > * {
+  mask: linear-gradient(90deg, #000 33%, transparent 67%) 0 0 / 300% 100%;
+  animation: sweep 450ms ease-out both;
+}
+
+@keyframes sway {
+  to { transform: translateY(-4px) rotate(0.75deg); }
+}
+
+@keyframes inch {
+  0%, 30%, 100% { transform: scale(1); }
+  55% { transform: scale(0.88, 1.07); }
+  75% { transform: scale(1.03, 0.98); }
+}
+
+@keyframes fall {
+  5%, 90% { opacity: 0.95; }
+  100% { translate: 24vw 108vh; }
+}
+
+@keyframes turn {
+  from { transform: translateX(-9px) rotate(-50deg); }
+  50% { transform: translateX(3px) rotate(30deg) scaleY(0.45); }
+  to { transform: translateX(11px) rotate(95deg) scaleY(0.95); }
+}
+
+@keyframes gust-in {
+  to { translate: calc(50vw - 50%); }
+}
+
+@keyframes gust-out {
+  from { translate: calc(50vw - 50%); }
+  to { translate: 100vw; }
+}
+
+@keyframes sweep {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
+}
+
+/* Everything holds still for people who asked their phone or Mac for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .cherry-blossoms .blossoms *,
+  .cherry-blossoms .content::before,
+  .cherry-blossoms .leaving > *,
+  .cherry-blossoms .arriving > * {
+    mask: none;
+    animation: none;
+  }
+
+  .cherry-blossoms .flowers i::after {
+    transition: none;
+  }
+}

@@ -25,7 +25,7 @@ flowchart LR
 - **Getter** asks Chess.com for my new games and saves them once.
 - **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
-- **Web page** shows one bug at a time. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. A second page shows my bugs and my clock in the start, middle and end of my games. A third one shows my rating after every game.
+- **Web page** shows one bug at a time. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. A second page shows my bugs and my clock in the start, middle and end of my games. A third one shows my rating after every game. Two arrows at the top change how the whole app looks.
 
 ## Choices
 
@@ -35,7 +35,7 @@ flowchart LR
 - **The page never gets the answer early.** The API checks each move and only sends the answer once I find a good one or give up.
 - **No claims from too few games.** The page always shows the counts, but it waits for 10 games before it says where my time goes, and 50 before it says where I make the most mistakes.
 - **The reasons don't use AI.** `why.py` checks what is true on the board, like a piece with nothing protecting it, so it can't make something up. When there is no simple reason, it says so.
-- **The look is one folder.** `web/src/looks/block-world` has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder, and nothing else changes.
+- **A look is one folder.** `web/src/looks` has Block world and Cherry blossoms so far. Each folder has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder and one more name in the list.
 - **It shares a server with [Narrative Radar](https://github.com/MandoBug/narrative-radar).** Each one has its own namespace, database and memory limits, so one can't break the other.
 
 ## How a change gets to the server
@@ -99,4 +99,4 @@ kubectl exec --stdin -n chess postgres-0 -- \
 
 ## License
 
-GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans and Jersey 10, both under the Open Font License.
+GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans, Jersey 10 and Gabarito, all under the Open Font License.

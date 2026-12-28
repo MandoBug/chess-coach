@@ -8,7 +8,9 @@ import { Blocks } from './Blocks'
 import { Island } from './Island'
 
 export const blockWorld: Look = {
+  name: 'Block world',
   className: 'block-world',
+  sky: '#17273b',
   Picture: Island,
   Progress: Blocks,
   pageChange: { leave: 180, arrive: 320 },

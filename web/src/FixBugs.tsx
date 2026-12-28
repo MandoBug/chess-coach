@@ -4,13 +4,13 @@ import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
 import { makeCards } from './cards'
 import { positionAfter, whoseTurn } from './explore'
-import { currentLook } from './looks'
+import type { Look } from './looks'
 import { type Step, whatToSay } from './messages'
 import { Page } from './Page'
 
 /** One bug at a time: what should I have played? */
-export function FixBugs({ open }: { open: boolean }) {
-  const { Progress, progressWords } = currentLook
+export function FixBugs({ open, look }: { open: boolean; look: Look }) {
+  const { Progress, progressWords } = look
   const [next, setNext] = useState<NextBug | null>(null)
   const [step, setStep] = useState<Step>({ name: 'loading' })
   const [resets, setResets] = useState(0)

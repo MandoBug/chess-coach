@@ -5,10 +5,15 @@ import type { ComponentType } from 'react'
 
 import type { PageChange } from '../usePageChange'
 import { blockWorld } from './block-world'
+import { cherryBlossoms } from './cherry-blossoms'
 
 export interface Look {
+  /** What I see between the arrows. */
+  name: string
   /** The class on the page. The look's style.css only touches what is inside it. */
   className: string
+  /** The color at the top of the picture, so the browser's own bar matches it. */
+  sky: string
   /** The one picture that carries the look. */
   Picture: ComponentType
   /** Draws how close a bug is to being fixed. */
@@ -19,7 +24,5 @@ export interface Look {
   pageChange: PageChange
 }
 
-export const looks: Look[] = [blockWorld]
-
-// Later this comes from the look I picked.
-export const currentLook = looks[0]
+/** In the order they come around on the wheel. */
+export const looks: Look[] = [blockWorld, cherryBlossoms]

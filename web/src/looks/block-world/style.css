@@ -6,6 +6,8 @@
   --quiet-text: #bccddb;
   --button: #ffcf70;
   --button-text: #2a1d08;
+  --selected: #ffcf70;
+  --can-move: #ffcf70;
   --last-move: #ffb84d;
   --check: #e0523f;
   --bar: #8fb0c8;
@@ -96,7 +98,7 @@
 /* Progress blocks */
 
 .block-world .blocks {
-  width: 88px;
+  height: 28px;
   flex: none;
 }
 
