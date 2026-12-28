@@ -84,9 +84,12 @@ def test_says_why_only_after_i_find_a_good_move(page, db):
     checker.save_lines(db, bug, lines)
     assert try_move(page, bug, "a7a6").json()["why"] is None
     assert try_move(page, bug, "d8h4").json()["why"] == {
-        "d7d6": "You had checkmate in 1 move, and this let it go.",
-        "d8h4": "Is checkmate.",
-        "d7d5": "Threatens checkmate.",
+        "d7d6": {
+            "reason": "You had checkmate in 1 move, and this let it go.",
+            "reply": "e1f2",
+        },
+        "d8h4": {"reason": "Is checkmate.", "reply": None},
+        "d7d5": {"reason": "Threatens checkmate.", "reply": "e1f2"},
     }
 
 

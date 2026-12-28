@@ -391,6 +391,12 @@ a:focus-visible {
 }
 
 @media (max-width: 899px) {
+  /* For the longest reasons, so the board never has to move. */
+  .words p.long {
+    font-size: min(15px, 3.8vw);
+    line-height: 1.28;
+  }
+
   /* Keep the island below the links, when there is room. */
   .picture {
     padding-top: 36px;

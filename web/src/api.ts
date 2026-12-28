@@ -17,10 +17,20 @@ export interface NextBug {
   games_processing: number
 }
 
+/** Why a move was good or bad, and the best answer to it. */
+export interface Why {
+  reason: string
+  reply: string | null
+}
+
+/** The reasons for my old move and every good one. Null if the server is still working on it. */
+export type Reasons = Record<string, Why> | null
+
 export interface Answer {
   good: boolean
   best: boolean
   good_moves: string[] | null
+  why: Reasons
   times_solved: number
   can_show_me: boolean
 }
@@ -70,7 +80,7 @@ export const tryMove = (bug: Bug, move: string) =>
   ask<Answer>(`/bugs/${bug.id}/solves`, { move })
 
 export const showMe = (bug: Bug) =>
-  ask<{ good_moves: string[] }>(`/bugs/${bug.id}/show-me`, {})
+  ask<{ good_moves: string[]; why: Reasons }>(`/bugs/${bug.id}/show-me`, {})
 
 /** Ask with GET, or with POST if there is something to send. */
 async function ask<T>(address: string, send?: object): Promise<T> {
