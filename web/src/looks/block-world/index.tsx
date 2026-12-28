@@ -11,6 +11,7 @@ export const blockWorld: Look = {
   className: 'block-world',
   Picture: Island,
   Progress: Blocks,
+  pageChange: { leave: 180, arrive: 320 },
   progressWords: (solved, total) => {
     const left = total - solved
     if (left === 0) return 'A new ring for your tower'

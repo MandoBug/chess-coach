@@ -35,7 +35,7 @@ flowchart LR
 - **The page never gets the answer early.** The API checks each move and only sends the answer once I find a good one or give up.
 - **No claims from too few games.** The page always shows the counts, but it waits for 10 games before it says where my time goes, and 50 before it says where I make the most mistakes.
 - **The reasons don't use AI.** `why.py` checks what is true on the board, like a piece with nothing protecting it, so it can't make something up. When there is no simple reason, it says so.
-- **The look is one folder.** `web/src/looks/block-world` has the colors, font, pieces and picture. A new look is a new folder, and nothing else changes.
+- **The look is one folder.** `web/src/looks/block-world` has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder, and nothing else changes.
 - **It shares a server with [Narrative Radar](https://github.com/MandoBug/narrative-radar).** Each one has its own namespace, database and memory limits, so one can't break the other.
 
 ## How a change gets to the server

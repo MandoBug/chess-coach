@@ -45,6 +45,54 @@
 .block-world piece.black.knight { background-image: url(./pieces/bN.svg); }
 .block-world piece.black.pawn { background-image: url(./pieces/bP.svg); }
 
+/* Changing pages: the old one comes down like a wall of blocks, and the new one gets built. */
+
+@property --built {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+.block-world .leaving > *,
+.block-world .arriving > * {
+  --block: 40px;
+  --wall: calc(var(--built) * (100% + 5 * var(--block)));
+
+  /* Five columns of blocks, side by side over and over. Some are ahead, so the top is uneven. */
+  mask-image:
+    linear-gradient(90deg, #000 20%, transparent 0),
+    linear-gradient(90deg, #000 20%, transparent 0),
+    linear-gradient(90deg, #000 20%, transparent 0),
+    linear-gradient(90deg, #000 20%, transparent 0),
+    linear-gradient(90deg, #000 20%, transparent 0);
+  mask-position:
+    0 100%,
+    calc(1 * var(--block)) 100%,
+    calc(2 * var(--block)) 100%,
+    calc(3 * var(--block)) 100%,
+    calc(4 * var(--block)) 100%;
+  mask-repeat: repeat-x;
+  mask-size:
+    calc(5 * var(--block)) max(0px, round(down, var(--wall) - 2 * var(--block), var(--block))),
+    calc(5 * var(--block)) max(0px, round(down, var(--wall), var(--block))),
+    calc(5 * var(--block)) max(0px, round(down, var(--wall) - 4 * var(--block), var(--block))),
+    calc(5 * var(--block)) max(0px, round(down, var(--wall) - 1 * var(--block), var(--block))),
+    calc(5 * var(--block)) max(0px, round(down, var(--wall) - 3 * var(--block), var(--block)));
+}
+
+.block-world .leaving > * {
+  animation: build 180ms ease-in reverse both;
+}
+
+.block-world .arriving > * {
+  animation: build 320ms ease-out both;
+}
+
+@keyframes build {
+  from { --built: 0; }
+  to { --built: 1; }
+}
+
 /* Progress blocks */
 
 .block-world .blocks {
@@ -198,6 +246,12 @@
 /* Everything holds still for people who asked their phone or Mac for less motion. */
 @media (prefers-reduced-motion: reduce) {
   .block-world .island-space * {
+    animation: none;
+  }
+
+  .block-world .leaving > *,
+  .block-world .arriving > * {
+    mask: none;
     animation: none;
   }
 }

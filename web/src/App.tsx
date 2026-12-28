@@ -4,6 +4,7 @@ import { FixBugs } from './FixBugs'
 import { currentLook } from './looks'
 import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
+import { usePageChange } from './usePageChange'
 
 const PAGES = [
   { address: '#', name: 'Fix bugs', Content: FixBugs },
@@ -13,9 +14,10 @@ const PAGES = [
 
 /** The picture and the links stay put. Only the page in front of them changes. */
 export function App() {
-  const { className, Picture } = currentLook
+  const { className, Picture, pageChange } = currentLook
   const address = useAddress()
   const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
+  const { shown, phase } = usePageChange(here, pageChange)
 
   return (
     <main className={`page ${className}`}>
@@ -37,7 +39,7 @@ export function App() {
 
       {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
       {PAGES.map((page) => (
-        <section key={page.address} className="content" hidden={page !== here}>
+        <section key={page.address} className={`content ${phase}`} hidden={page !== shown}>
           <page.Content open={page === here} />
         </section>
       ))}
