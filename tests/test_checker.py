@@ -88,3 +88,12 @@ def test_finds_a_missed_checkmate_and_saves_it_once(db, stockfish):
     assert db.execute("SELECT ply, good_moves FROM bugs").fetchall() == [(4, ["d8h4"])]
     assert db.execute("SELECT count(*) FROM moves").fetchone() == (5,)
     assert status(db, url) == "done"
+
+
+def test_looks_at_what_comes_next(stockfish):
+    start = chess.STARTING_FEN
+    assert 1 <= len(checker.what_comes_next(stockfish, start, "e2e4")) <= 8
+
+    # Queen to h4 is checkmate, so nothing comes after it.
+    before_checkmate = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
+    assert checker.what_comes_next(stockfish, before_checkmate, "d8h4") == []

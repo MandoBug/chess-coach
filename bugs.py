@@ -6,6 +6,7 @@ import chess
 import chess.pgn
 
 import rules
+import why
 
 # Days start at midnight where I live, not in London.
 TODAY = "(now() AT TIME ZONE 'America/Los_Angeles')::date"
@@ -81,6 +82,7 @@ def try_move(db, bug_id, move):
         "best": move == good_moves[0],
         # Only shown once I got it right, so a wrong try never gives the answer away.
         "good_moves": good_moves if good else None,
+        "why": reasons(db, bug_id) if good else None,
         "times_solved": times_solved(db, bug_id),
         "can_show_me": can_show_me(db, bug_id),
     }
@@ -99,11 +101,36 @@ def can_show_me(db, bug_id):
 
 
 def show_me(db, bug_id):
-    """Return the good moves, and remember that I looked. Return None if it is too early."""
+    """Give me the answer, and remember that I looked. Return None if it is too early."""
     if not can_show_me(db, bug_id):
         return None
     db.execute("INSERT INTO shown (bug_id) VALUES (%s)", [bug_id])
-    return db.execute("SELECT good_moves FROM bugs WHERE id = %s", [bug_id]).fetchone()[0]
+    good_moves = db.execute("SELECT good_moves FROM bugs WHERE id = %s", [bug_id]).fetchone()[0]
+    return {"good_moves": good_moves, "why": reasons(db, bug_id)}
+
+
+def reasons(db, bug_id):
+    """Say why my old move was bad and why each good one is good, like {"d8h4": "..."}.
+
+    Return None if the checker has not looked into this bug yet.
+    """
+    found = db.execute("SELECT move, next_moves FROM lines WHERE bug_id = %s", [bug_id])
+    lines = {move: [chess.Move.from_uci(next) for next in line] for move, line in found}
+    if not lines:
+        return None
+
+    kind, position, good_moves = db.execute(
+        "SELECT kind, position, good_moves FROM bugs WHERE id = %s", [bug_id]
+    ).fetchone()
+    board = chess.Board(position)
+    best = chess.Move.from_uci(good_moves[0])
+    missed = why.checkmate_in(board, best, lines[good_moves[0]]) if kind != "worst move" else None
+    return {
+        move: why.why_good(board, chess.Move.from_uci(move), line)
+        if move in good_moves
+        else why.why_bad(board, chess.Move.from_uci(move), line, missed)
+        for move, line in lines.items()
+    }
 
 
 def is_possible(position, move):

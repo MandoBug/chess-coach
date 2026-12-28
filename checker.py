@@ -11,6 +11,7 @@ import chess.pgn
 
 import database
 import rules
+from bugs import moves_around
 from player import PLAYER
 
 STOCKFISH = os.environ.get("STOCKFISH", "/usr/games/stockfish")
@@ -26,7 +27,8 @@ def main():
     with chess.engine.SimpleEngine.popen_uci(STOCKFISH) as stockfish:
         try:
             while True:
-                if not check_next_game(stockfish):
+                # New games come first. Looking further into old bugs can wait.
+                if not check_next_game(stockfish) and not look_into_next_bug(stockfish):
                     time.sleep(NAP)
         except KeyboardInterrupt:
             print("stopping")
@@ -156,6 +158,51 @@ def save(db, url, turns, bugs, good_moves):
                 ],
             )
     db.execute("UPDATE games SET status = 'done' WHERE url = %s", [url])
+
+
+def look_into_next_bug(stockfish):
+    """Save what comes after each move in a bug, so the app can say why it was good or bad.
+
+    Return False if every bug already has this.
+    """
+    with database.connect() as db:
+        bug = db.execute(
+            """
+            SELECT id, position, good_moves, pgn, ply
+            FROM bugs JOIN games ON url = game_url
+            WHERE NOT EXISTS (SELECT FROM lines WHERE bug_id = id)
+            ORDER BY id DESC
+            LIMIT 1
+            """
+        ).fetchone()
+    if bug is None:
+        return False
+
+    id, position, good_moves, pgn, ply = bug
+    _, my_move = moves_around(pgn, ply)
+    lines = {move: what_comes_next(stockfish, position, move) for move in [my_move, *good_moves]}
+    with database.connect() as db:
+        save_lines(db, id, lines)
+    print(f"bug {id}: looked into {len(lines)} moves")
+    return True
+
+
+def what_comes_next(stockfish, position, move):
+    """Return the next few moves Stockfish expects after this one. None if the game is over."""
+    board = chess.Board(position)
+    board.push_uci(move)
+    if board.is_game_over():
+        return []
+    return [expected.uci() for expected in stockfish.analyse(board, DEPTH)["pv"][:8]]
+
+
+def save_lines(db, bug_id, lines):
+    for move, next_moves in lines.items():
+        db.execute(
+            "INSERT INTO lines (bug_id, move, next_moves) VALUES (%s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            [bug_id, move, next_moves],
+        )
 
 
 if __name__ == "__main__":
