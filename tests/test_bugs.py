@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api
+import checker
 
 # Black has checkmate with queen to h4 here, and played a pawn to d6 instead.
 PGN = "1. f3 e5 2. g4 d6 3. e4 *"
@@ -75,6 +76,20 @@ def test_tells_the_best_move_from_a_good_one(page, db):
     assert (best["good"], best["best"]) == (True, True)
 
 
+def test_says_why_only_after_i_find_a_good_move(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    assert try_move(page, bug, "d8h4").json()["why"] is None  # The checker isn't there yet.
+
+    lines = {"d7d6": ["e1f2"], "d8h4": [], "d7d5": ["e1f2", "d8h4"]}
+    checker.save_lines(db, bug, lines)
+    assert try_move(page, bug, "a7a6").json()["why"] is None
+    assert try_move(page, bug, "d8h4").json()["why"] == {
+        "d7d6": "You had checkmate in 1 move, and this let it go.",
+        "d8h4": "Is checkmate.",
+        "d7d5": "Threatens checkmate.",
+    }
+
+
 def test_a_wrong_first_try_means_today_does_not_count(page, db):
     bug = add_bug(db, 1, chance_lost=49)
     try_move(page, bug, "a7a6")
@@ -119,7 +134,7 @@ def test_three_strikes_and_i_can_see_the_answer(page, db):
     assert page.post(f"/bugs/{bug}/show-me").status_code == 409
 
     assert try_move(page, bug, "c7c6").json()["can_show_me"]
-    assert page.post(f"/bugs/{bug}/show-me").json() == {"good_moves": ["d8h4", "d7d5"]}
+    assert page.post(f"/bugs/{bug}/show-me").json()["good_moves"] == ["d8h4", "d7d5"]
 
 
 def test_after_looking_the_bug_comes_back_tomorrow(page, db):

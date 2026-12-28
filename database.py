@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS bugs (
     FOREIGN KEY (game_url, ply) REFERENCES moves
 );
 
+-- For my old move and every good one: what Stockfish expects next, both sides playing their best.
+CREATE TABLE IF NOT EXISTS lines (
+    bug_id          integer NOT NULL REFERENCES bugs,
+    move            text NOT NULL,
+    next_moves      text[] NOT NULL,
+    PRIMARY KEY (bug_id, move)
+);
+
 -- Every try at fixing a bug, right or wrong.
 CREATE TABLE IF NOT EXISTS solves (
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

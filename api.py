@@ -62,10 +62,10 @@ def try_to_fix(bug_id: int, attempt: Try, db: Database):
 @app.post("/bugs/{bug_id}/show-me")
 def show_me(bug_id: int, db: Database):
     """Give up and see the answer, but only after 3 wrong tries today."""
-    good_moves = bugs.show_me(db, bug_id)
-    if good_moves is None:
+    answer = bugs.show_me(db, bug_id)
+    if answer is None:
         raise HTTPException(409, "Try a few more times first.")
-    return {"good_moves": good_moves}
+    return answer
 
 
 @app.get("/insights")
