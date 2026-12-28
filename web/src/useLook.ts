@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { type Look, looks } from './looks'
+import { getReady } from './looks/getReady'
 import { wantsLessMotion } from './motion'
 
 export type Direction = 'left' | 'right'
@@ -10,6 +11,14 @@ export type Direction = 'left' | 'right'
 export function useLook() {
   const [look, setLook] = useState(savedLook)
   useEffect(() => saveLook(look), [look])
+
+  // The wheel moves one stop at a time, so get the looks on both sides ready.
+  useEffect(() => {
+    void everythingIsHere().then(() => {
+      getReady(nextTo(look, 'left'))
+      getReady(nextTo(look, 'right'))
+    })
+  }, [look])
 
   const turnWheel = (direction: Direction) =>
     turnThePage(direction, () => flushSync(() => setLook((now) => nextTo(now, direction))))
