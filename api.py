@@ -11,6 +11,7 @@ from pydantic import BaseModel
 import bugs
 import database
 import insights
+import stats
 
 app = FastAPI(title="Chess Coach")
 
@@ -72,6 +73,12 @@ def show_me(bug_id: int, db: Database):
 def get_insights(db: Database):
     """Show me where my mistakes and my time go."""
     return insights.about_my_games(db)
+
+
+@app.get("/stats")
+def get_stats(db: Database):
+    """Show me my rating after every game, and how each one ended."""
+    return stats.my_stats(db)
 
 
 # Last, so the page only gets the addresses that nothing above has taken.

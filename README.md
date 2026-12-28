@@ -25,7 +25,7 @@ flowchart LR
 - **Getter** asks Chess.com for my new games and saves them once.
 - **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
-- **Web page** shows one bug at a time. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done I can play on from it, moving both sides. A second page shows my bugs and my clock in the start, middle and end of my games.
+- **Web page** shows one bug at a time. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done I can play on from it, moving both sides. A second page shows my bugs and my clock in the start, middle and end of my games. A third one shows my rating after every game.
 
 ## Choices
 

@@ -27,9 +27,9 @@ export function MyGames() {
 
   return (
     <Page
+      here="#games"
       title={title}
       detail={detail}
-      link={{ to: '#', words: 'Fix bugs' }}
       actions={
         noServer ? (
           <button onClick={load}>Try again</button>
