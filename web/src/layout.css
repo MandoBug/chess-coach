@@ -72,11 +72,89 @@ button:focus-visible {
 }
 
 /* The words and the board stay in front of the picture. */
+.other-page,
 .words,
 .board-space,
 .actions {
   position: relative;
   z-index: 1;
+}
+
+/* The way to the other page, in the top corner. */
+.page .other-page {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: 12px;
+  padding: 14px 12px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+  text-underline-offset: 5px;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+}
+
+/* My games: one row for each part, with a bar for the time I spend there. */
+
+.parts {
+  height: 100%;
+  margin: 0;
+  padding: 0 24px;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  list-style: none;
+  font-size: clamp(16px, 3cqw, 21px);
+}
+
+.parts li {
+  display: grid;
+  grid-template: auto auto auto / 1fr auto;
+  align-content: center;
+  align-items: baseline;
+  row-gap: 0.25em;
+}
+
+.parts h2,
+.parts .bugs {
+  margin: 0;
+  font-size: 1.6em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.parts h2::first-letter {
+  text-transform: uppercase;
+}
+
+.parts .quiet {
+  color: var(--quiet-text);
+}
+
+.parts .right {
+  text-align: right;
+}
+
+.parts .time {
+  grid-column: 1 / -1;
+  margin-top: 0.4em;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.parts .bar {
+  height: 1.3em;
+  min-width: 4px;
+  background: var(--bar);
+}
+
+/* One part only stands out once there are enough games to say so. */
+.parts .stands-out .bar {
+  background: var(--button);
 }
 
 /* The board */
@@ -255,5 +333,9 @@ button:focus-visible {
 
   .board-space {
     grid-area: 1 / 2 / span 3;
+  }
+
+  .parts {
+    padding: 0;
   }
 }

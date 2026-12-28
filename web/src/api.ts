@@ -25,6 +25,28 @@ export interface Answer {
   can_show_me: boolean
 }
 
+/** One part of a game: the start, the middle or the end. */
+export interface Part {
+  name: string
+  first_move: number
+  /** How many of my games got this far. */
+  games: number
+  bugs: number
+  /** My time on this part, for each game that got here. */
+  seconds: number
+}
+
+export interface Insights {
+  games: number
+  lost: number
+  lost_on_time: number
+  games_for_clock: number
+  games_for_bugs: number
+  parts: Part[]
+}
+
+export const getInsights = () => ask<Insights>('/insights')
+
 export const getNextBug = () => ask<NextBug>('/bugs/next')
 
 export const tryMove = (bug: Bug, move: string) =>

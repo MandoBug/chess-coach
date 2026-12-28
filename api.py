@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 import bugs
 import database
+import insights
 
 app = FastAPI(title="Chess Coach")
 
@@ -65,6 +66,12 @@ def show_me(bug_id: int, db: Database):
     if good_moves is None:
         raise HTTPException(409, "Try a few more times first.")
     return {"good_moves": good_moves}
+
+
+@app.get("/insights")
+def get_insights(db: Database):
+    """Show me where my mistakes and my time go."""
+    return insights.about_my_games(db)
 
 
 # Last, so the page only gets the addresses that nothing above has taken.

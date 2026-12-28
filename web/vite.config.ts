@@ -6,5 +6,5 @@ const api = 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { '/bugs': api, '/health': api } },
+  server: { proxy: { '/bugs': api, '/insights': api, '/health': api } },
 })
