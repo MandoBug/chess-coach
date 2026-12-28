@@ -127,6 +127,13 @@
   container-type: size;
 }
 
+/* On a phone, leave the room above it for a finished tower. */
+@media (max-width: 899px) {
+  .block-world .island-space {
+    align-items: end;
+  }
+}
+
 .block-world .island {
   position: relative;
   width: min(92cqw, 92cqh, 460px);
@@ -143,6 +150,31 @@
 
 .block-world .island > img:first-child {
   width: 100%;
+}
+
+/* The rings stack up on the tower. The cut keeps them behind the lamp post and the beams. */
+.block-world .tower {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    0 -40%, 100% -40%, 100% 10.58%, 59.91% 19.11%, 48.89% 24.26%, 48.89% 21.16%,
+    47.7% 20.6%, 46.47% 21.16%, 46.47% 24.29%, 35.71% 19.27%, 0 10.91%
+  );
+}
+
+/* One picture has all 10 rings under each other. The last one is the top of a rook. */
+.block-world .ring {
+  top: calc(7.95cqw - var(--place) * 1.4355cqw);
+  left: 34.33cqw;
+  width: 26.73cqw;
+  aspect-ratio: 232 / 154;
+  background: url(./rings.webp) 0 calc(var(--place) * 100% / 9) / 100% 1000%;
+  animation: land 700ms calc(var(--place) * 70ms) both;
+}
+
+.block-world .rock {
+  width: 17.3cqw;
+  animation: float 4.5s ease-in-out infinite alternate;
 }
 
 .block-world .lantern {
@@ -210,6 +242,15 @@
 @keyframes float {
   from { transform: translateY(1.1cqh); }
   to { transform: translateY(-1.6cqh); }
+}
+
+@keyframes land {
+  0% { translate: 0 -34cqw; opacity: 0; animation-timing-function: ease-in; }
+  30% { opacity: 1; }
+  55% { translate: 0; filter: brightness(1.7); animation-timing-function: ease-out; }
+  70% { translate: 0 -1.6cqw; animation-timing-function: ease-in; }
+  82% { translate: 0; }
+  100% { filter: none; }
 }
 
 @keyframes flicker {

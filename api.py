@@ -58,6 +58,12 @@ def get_next_bug(db: Database):
     return {"bug": bugs.next_bug(db), "games_processing": still_checking}
 
 
+@app.get("/bugs/fixed")
+def get_fixed(db: Database):
+    """Tell me how many bugs I fixed so far."""
+    return {"count": bugs.count_fixed(db)}
+
+
 @app.post("/bugs/{bug_id}/solves")
 def try_to_fix(bug_id: int, attempt: Try, db: Database):
     """Save my try and tell me if it was right."""

@@ -8,8 +8,14 @@ import type { Look } from './looks'
 import { type Step, whatToSay } from './messages'
 import { Page } from './Page'
 
+interface Props {
+  open: boolean
+  look: Look
+  onFixed: () => void
+}
+
 /** One bug at a time: what should I have played? */
-export function FixBugs({ open, look }: { open: boolean; look: Look }) {
+export function FixBugs({ open, look, onFixed }: Props) {
   const { Progress, progressWords } = look
   const [next, setNext] = useState<NextBug | null>(null)
   const [step, setStep] = useState<Step>({ name: 'loading' })
@@ -53,6 +59,7 @@ export function FixBugs({ open, look }: { open: boolean; look: Look }) {
         const answer = await tryMove(bug, move)
         if (answer.good) {
           setStep({ name: 'solved', move, answer })
+          if (answer.times_solved === bug.times_to_fix) onFixed()
         } else {
           setResets((count) => count + 1)
           setStep({ name: 'wrong', canShowMe: answer.can_show_me })
@@ -61,7 +68,7 @@ export function FixBugs({ open, look }: { open: boolean; look: Look }) {
         setStep({ name: 'no server' })
       }
     },
-    [bug, step],
+    [bug, step, onFixed],
   )
 
   const lookAtAnswer = async () => {
@@ -83,11 +90,12 @@ export function FixBugs({ open, look }: { open: boolean; look: Look }) {
   const showCard = (at: number) =>
     at < cards.length ? setStep({ name: 'cards', cards, at }) : explore()
   const solved = step.name === 'solved' ? step.answer.times_solved : (bug?.times_solved ?? 0)
+  const justFixed = step.name === 'solved' && solved === bug?.times_to_fix
 
   return (
     <Page
       title={title}
-      detail={detail}
+      detail={justFixed ? `${detail} ${progressWords(solved, solved)}.` : detail}
       actions={
         <>
           {bug && step.name !== 'exploring' && step.name !== 'cards' && (

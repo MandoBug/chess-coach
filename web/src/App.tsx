@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 
+import { getFixed } from './api'
 import { FixBugs } from './FixBugs'
 import { LookWheel } from './LookWheel'
 import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
+import { useAnswer } from './useAnswer'
 import { useLook } from './useLook'
 import { usePageChange } from './usePageChange'
 
@@ -17,6 +19,7 @@ const PAGES = [
 export function App() {
   const { look, turnWheel } = useLook()
   const { className, sky, Picture, pageChange } = look
+  const { answer: fixed, askAgain: countFixed } = useAnswer(getFixed, true)
   const address = useAddress()
   const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
   const { shown, phase } = usePageChange(here, pageChange)
@@ -39,13 +42,13 @@ export function App() {
       </nav>
 
       <div className="picture">
-        <Picture />
+        <Picture fixed={fixed?.count ?? 0} />
       </div>
 
       {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
       {PAGES.map((page) => (
         <section key={page.address} className={`content ${phase}`} hidden={page !== shown}>
-          <page.Content open={page === here} look={look} />
+          <page.Content open={page === here} look={look} onFixed={countFixed} />
         </section>
       ))}
     </main>

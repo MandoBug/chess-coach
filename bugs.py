@@ -13,6 +13,12 @@ TODAY = "(now() AT TIME ZONE 'America/Los_Angeles')::date"
 DAY_TRIED = "(tried_at AT TIME ZONE 'America/Los_Angeles')::date"
 DAY_SHOWN = "(shown_at AT TIME ZONE 'America/Los_Angeles')::date"
 
+# My first try at each bug on each day. More tries on the same day don't count.
+FIRST_TRIES = f"""
+    SELECT DISTINCT ON (bug_id, {DAY_TRIED}) bug_id, good FROM solves
+    ORDER BY bug_id, {DAY_TRIED}, tried_at, id
+"""
+
 
 def next_bug(db):
     """Return the bug that cost me the most, out of the ones I still have to do today."""
@@ -52,17 +58,24 @@ def moves_around(pgn, ply):
 
 
 def times_solved(db, bug_id):
-    """Count the days I got it right on my first try. More tries on the same day don't count."""
+    """Count the days I got it right on my first try."""
+    return db.execute(
+        f"SELECT count(*) FROM ({FIRST_TRIES}) AS first_tries WHERE good AND bug_id = %s",
+        [bug_id],
+    ).fetchone()[0]
+
+
+def count_fixed(db):
+    """Count the bugs I got right on enough days."""
     return db.execute(
         f"""
         SELECT count(*) FROM (
-            SELECT DISTINCT ON ({DAY_TRIED}) good FROM solves
-            WHERE bug_id = %s
-            ORDER BY {DAY_TRIED}, tried_at, id
-        ) AS first_tries
-        WHERE good
+            SELECT bug_id FROM ({FIRST_TRIES}) AS first_tries
+            WHERE good
+            GROUP BY bug_id HAVING count(*) >= %s
+        ) AS fixed
         """,
-        [bug_id],
+        [rules.TIMES_TO_FIX],
     ).fetchone()[0]
 
 

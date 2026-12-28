@@ -76,6 +76,9 @@ export const getInsights = () => ask<Insights>('/insights')
 
 export const getNextBug = () => ask<NextBug>('/bugs/next')
 
+/** How many bugs I fixed so far. The picture grows with this. */
+export const getFixed = () => ask<{ count: number }>('/bugs/fixed')
+
 export const tryMove = (bug: Bug, move: string) =>
   ask<Answer>(`/bugs/${bug.id}/solves`, { move })
 
