@@ -74,8 +74,8 @@
   background-position-x: 50%;
 }
 
-.cherry-blossoms .flowers i:nth-last-child(3)::before,
-.cherry-blossoms .flowers i:nth-last-child(3)::after {
+.cherry-blossoms .flowers i:nth-last-child(n + 3)::before,
+.cherry-blossoms .flowers i:nth-last-child(n + 3)::after {
   background-position-x: 0;
 }
 

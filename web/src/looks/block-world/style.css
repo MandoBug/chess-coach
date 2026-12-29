@@ -134,6 +134,13 @@
   }
 }
 
+/* No room under the links here, so the island goes far away behind them. */
+@media (max-height: 720px) and (max-width: 899px) {
+  .block-world .island-space {
+    opacity: 0.4;
+  }
+}
+
 .block-world .island {
   position: relative;
   width: min(92cqw, 92cqh, 460px);

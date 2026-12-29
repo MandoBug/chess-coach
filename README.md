@@ -27,7 +27,7 @@ flowchart LR
 - **Puzzles** keeps up to 24,000 well liked puzzles near my level, picked from the 6 million that Lichess gives away for free.
 - **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
-- **Web page** shows one bug at a time. A bug is fixed once I get it right on 3 different days. A week later it comes back once, and a wrong answer opens it again. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. A second page shows my bugs and my clock in the start, middle and end of my games. A third one shows my rating after every game. Two arrows at the top change how the whole app looks, and every device I use follows. The picture grows with every bug I fix.
+- **Web page** shows one bug at a time. A bug is fixed once I get it right on 3 different days. A week later it comes back once, and a wrong answer opens it again. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. The next page has puzzles from other people's games, close to my level. The level moves after each one, and a puzzle I miss comes back 3 days later. Two more pages show where my bugs and my time go, and my rating after every game. Two arrows at the top change how the whole app looks, and every device I use follows. The picture grows with every bug I fix.
 
 ## Choices
 
@@ -35,6 +35,7 @@ flowchart LR
 - **No message queue.** Chess.com already keeps every game, so if my server is off for a day, the app can ask again.
 - **Postgres instead of SQLite.** SQLite would be enough for one player. I picked Postgres to practice what teams use.
 - **The page never gets the answer early.** The API checks each move and only sends the answer once I find a good one or give up.
+- **The server remembers nothing in the middle of a puzzle.** The page sends all my moves so far each time, and the API checks them from the start. If the server restarts halfway, I can keep going.
 - **No claims from too few games.** The page always shows the counts, but it waits for 10 games before it says where my time goes, and 50 before it says where I make the most mistakes.
 - **The reasons don't use AI.** `why.py` checks what is true on the board, like a piece with nothing protecting it, so it can't make something up. When there is no simple reason, it says so.
 - **A look is one folder.** `web/src/looks` has Block world and Cherry blossoms so far. Each folder has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder and one more name in the list.

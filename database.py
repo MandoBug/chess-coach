@@ -79,6 +79,15 @@ CREATE TABLE IF NOT EXISTS puzzles (
     themes          text[] NOT NULL      -- like fork, or mateIn2
 );
 
+-- Every time I finished a puzzle or got a move wrong. This one is in the backup.
+CREATE TABLE IF NOT EXISTS puzzle_tries (
+    id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    puzzle_id       text NOT NULL,
+    rating          integer NOT NULL,    -- how hard it was, in case the puzzle is gone later
+    good            boolean NOT NULL,
+    tried_at        timestamptz NOT NULL DEFAULT now()
+);
+
 -- What I picked in the app. One row for each thing I can pick.
 CREATE TABLE IF NOT EXISTS settings (
     name            text PRIMARY KEY,

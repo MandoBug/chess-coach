@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest'
+
+import type { Puzzle, PuzzleAnswer } from './api'
+import { puzzleInWords } from './puzzleWords'
+import { themeInWords } from './themes'
+
+// They play f2g3. Then I find e6e7, they play b2b1, and so on, for three moves.
+const PUZZLE: Puzzle = {
+  id: 'abc12',
+  position: 'r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2R1/PqP2bPP/7K b - - 0 24',
+  their_move: 'f2g3',
+  moves_to_find: 3,
+  seen_before: false,
+  level: 600,
+}
+
+const DONE: PuzzleAnswer = {
+  good: true,
+  done: true,
+  reply: null,
+  themes: ['fork', 'long'],
+  first_try: true,
+  level: 620,
+}
+
+test('says what they did and how many moves to find', () => {
+  const words = puzzleInWords({ name: 'my turn' }, PUZZLE, ['f2g3'])
+  expect(words.title).toBe('Their bishop just moved to g3. What’s your best move?')
+  expect(words.detail).toBe('You’re white. There are 3 moves to find.')
+
+  const again = { ...PUZZLE, seen_before: true, moves_to_find: 1 }
+  const { detail } = puzzleInWords({ name: 'my turn' }, again, ['f2g3'])
+  expect(detail).toBe('You missed this one before. There’s 1 move to find.')
+})
+
+test('says their answer once it’s on the board', () => {
+  const waiting = puzzleInWords({ name: 'their turn', reply: 'b2b1' }, PUZZLE, ['f2g3', 'e6e7'])
+  expect(waiting.detail).toBe('')
+  const played = puzzleInWords({ name: 'my turn' }, PUZZLE, ['f2g3', 'e6e7', 'b2b1'])
+  expect(played.detail).toBe('They play queen to b1.')
+})
+
+test('says how it went', () => {
+  const first = puzzleInWords({ name: 'solved', answer: DONE }, PUZZLE, [])
+  expect(first.title).toBe('You got it.')
+  expect(first.detail).toBe('A fork: one piece attacks two things at once. Your level went up 20.')
+
+  const late = puzzleInWords({ name: 'solved', answer: { ...DONE, first_try: false } }, PUZZLE, [])
+  expect(late.title).toBe('There it is.')
+  expect(late.detail).toContain('again in a few days')
+})
+
+test('explains the most useful theme, or none', () => {
+  expect(themeInWords(['short', 'fork', 'backRankMate'])).toContain('back rank')
+  expect(themeInWords(['short', 'middlegame'])).toBe('')
+
+  const noTheme = puzzleInWords({ name: 'solved', answer: { ...DONE, themes: ['short'] } }, PUZZLE, [])
+  expect(noTheme.detail).toBe('Your level went up 20.')
+})

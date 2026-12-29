@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 import bugs
 import database
 import insights
+import practice
 import settings
 import stats
 
@@ -32,6 +33,12 @@ class Try(BaseModel):
     """A move as from and to, like e2e4."""
 
     move: str
+
+
+class Moves(BaseModel):
+    """All my moves in a puzzle so far. The last one is new."""
+
+    moves: list[str] = Field(min_length=1, max_length=50)
 
 
 class Pick(BaseModel):
@@ -79,6 +86,30 @@ def show_me(bug_id: int, db: Database):
     answer = bugs.show_me(db, bug_id)
     if answer is None:
         raise HTTPException(409, "Try a few more times first.")
+    return answer
+
+
+@app.get("/puzzles/next")
+def get_next_puzzle(db: Database):
+    """Give me a puzzle near my level. The answer is never in here."""
+    return {"puzzle": practice.next_puzzle(db)}
+
+
+@app.post("/puzzles/{puzzle_id}/moves")
+def try_puzzle(puzzle_id: str, tried: Moves, db: Database):
+    """Check my newest move, and play their reply if there is more to find."""
+    answer = practice.try_moves(db, puzzle_id, tried.moves)
+    if answer is None:
+        raise HTTPException(404, "No such puzzle, or that move is not possible.")
+    return answer
+
+
+@app.post("/puzzles/{puzzle_id}/show-me")
+def show_puzzle(puzzle_id: str, db: Database):
+    """Give me the answer, but only after I tried."""
+    answer = practice.show_me(db, puzzle_id)
+    if answer is None:
+        raise HTTPException(409, "Try it first.")
     return answer
 
 
