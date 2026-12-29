@@ -14,9 +14,10 @@ in_postgres() {
   kubectl exec --namespace chess postgres-0 -- "$@"
 }
 
+# Everything except the puzzles. There are thousands, and Lichess can send them again.
 save_everything() {
   mkdir -p "$folder"
-  in_postgres pg_dump --username chess --format custom chess > "$unfinished"
+  in_postgres pg_dump --username chess --format custom --exclude-table-data puzzles chess > "$unfinished"
 }
 
 # A backup only counts if it opens. So open it in a spare database, every time.

@@ -16,6 +16,7 @@ This is still being built:
 ```mermaid
 flowchart LR
     chesscom[Chess.com] --> getter[Getter<br>every hour]
+    lichess[Lichess] --> puzzles[Puzzles<br>once a month] --> db
     getter --> db[(Postgres)]
     checker[Checker<br>Stockfish] <--> db
     api[API] <--> db
@@ -23,6 +24,7 @@ flowchart LR
 ```
 
 - **Getter** asks Chess.com for my new games and saves them once.
+- **Puzzles** keeps up to 24,000 well liked puzzles near my level, picked from the 6 million that Lichess gives away for free.
 - **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
 - **Web page** shows one bug at a time. A bug is fixed once I get it right on 3 different days. A week later it comes back once, and a wrong answer opens it again. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. A second page shows my bugs and my clock in the start, middle and end of my games. A third one shows my rating after every game. Two arrows at the top change how the whole app looks, and every device I use follows. The picture grows with every bug I fix.
@@ -76,7 +78,7 @@ curl localhost:30400/health
 
 ## Backups
 
-Chess.com can send my games again and Stockfish can find the bugs again, but nobody else has my tries. So every night at 3:30 the server saves the whole database to Google Drive with [rclone](https://rclone.org). It opens each backup in a spare database first, to make sure it works. If it fails 4 times in a row, I get a message on Discord.
+Chess.com can send my games again and Stockfish can find the bugs again, but nobody else has my tries. So every night at 3:30 the server saves everything except the Lichess puzzles to Google Drive with [rclone](https://rclone.org). It opens each backup in a spare database first, to make sure it works. If it fails 4 times in a row, I get a message on Discord.
 
 Set it up once, on the server:
 
@@ -97,6 +99,12 @@ kubectl exec --stdin -n chess postgres-0 -- \
   < ~/backups/chess/chess-2026-12-27.dump
 ```
 
+The puzzles are not in there, so get them from Lichess again:
+
+```bash
+kubectl create job --namespace chess --from cronjob/puzzles get-puzzles
+```
+
 ## License
 
-GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans, Jersey 10 and Gabarito, all under the Open Font License.
+GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans, Jersey 10 and Gabarito, all under the Open Font License. The [Lichess puzzles](https://database.lichess.org/#puzzles) are free for anyone to use (CC0).

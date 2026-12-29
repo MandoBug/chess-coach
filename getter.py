@@ -4,12 +4,9 @@ import httpx2
 from psycopg.types.json import Jsonb
 
 import database
-from player import PLAYER
+from player import PLAYER, WHO_WE_ARE
 
 MONTHS = f"https://api.chess.com/pub/player/{PLAYER}/games/archives"
-
-# Chess.com turns away programs that don't say who they are.
-WHO_WE_ARE = f"chess-coach (player: {PLAYER}, contact: https://github.com/MandoBug/chess-coach)"
 
 
 def main():
