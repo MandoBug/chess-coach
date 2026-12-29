@@ -4,7 +4,7 @@ import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Key } from '@lichess-org/chessground/types'
 import { Chess, type Color } from 'chess.js'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 interface Props {
   position: string
@@ -40,6 +40,7 @@ export function Board({
 }: Props) {
   const element = useRef<HTMLDivElement>(null)
   const board = useRef<Api>(null)
+  const id = useId()
 
   // Make the board once, and take it down when the page goes away.
   useEffect(() => {
@@ -49,8 +50,12 @@ export function Board({
       drawable: { enabled: false },
       premovable: { enabled: false },
     })
+    // The tip of an arrow has a name, and the whole page shares those names. If two boards used
+    // the same one, the browser could look for the tip on a hidden board and draw no tip at all.
+    const { brushes } = board.current.state.drawable
+    brushes.arrow = { ...brushes.yellow, key: `arrow${id}` }
     return () => board.current?.destroy()
-  }, [])
+  }, [id])
 
   // Put the pieces where they belong, or back after a wrong move.
   useEffect(() => {
@@ -92,7 +97,7 @@ export function Board({
     // One arrow can be bold. With more, they get thin so I can still see the pieces.
     const modifiers = { lineWidth: all.length > 1 ? 7 : 10 }
     board.current?.setAutoShapes(
-      all.map(([orig, dest]) => ({ orig, dest, brush: 'yellow', modifiers })),
+      all.map(([orig, dest]) => ({ orig, dest, brush: 'arrow', modifiers })),
     )
   }, [pointing, position])
 

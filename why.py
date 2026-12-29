@@ -63,18 +63,32 @@ def why_bad(board, move, line, missed_checkmate_in=None):
     if missed_checkmate_in:
         return f"You had checkmate in {count_moves(missed_checkmate_in)}, and this let it go."
 
-    said = []
-    if line:
-        after, reply = play(board, move), line[0]
-        after.clear_stack()  # Taking back is only worth saying about my own moves.
-        said += what_i_left(board, after, move, reply.to_square)
-        said += what_they_do(after, reply, line[1:])
+    said = their_answer(board, move, line)
     if said:
         return " ".join(said)
     lost = what_i_lose(board, [move, *line])
     if lost:
         return f"Nothing goes wrong right away, but a few moves later you lose {lost}."
     return "Nothing goes wrong right away. You just missed something better."
+
+
+def point_at_their_answer(board, move, line):
+    """Return an arrow for their best answer, but only if the words talk about it."""
+    if not their_answer(board, move, line):
+        return []
+    return [arrow(line[0].from_square, line[0].to_square)]
+
+
+def their_answer(board, move, line):
+    """Say what I left in danger, and what their best answer does. Empty if it's a quiet one."""
+    if not line:
+        return []
+    after, reply = play(board, move), line[0]
+    after.clear_stack()  # Taking back is only worth saying about my own moves.
+    return [
+        *what_i_left(board, after, move, reply.to_square),
+        *what_they_do(after, reply, line[1:]),
+    ]
 
 
 def what_goes_wrong(board, move):
