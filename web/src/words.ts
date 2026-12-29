@@ -25,6 +25,14 @@ export function theirMoveInWords(position: string, move: string | null): string 
   return piece ? `Their ${NAMES[piece.type]} just moved to ${landed}.` : 'You move first.'
 }
 
+/** The same for either side, like "You just moved your knight to e5." */
+export function moveJustPlayed(position: string, move: string, me: 'white' | 'black'): string {
+  const landed = move.slice(2, 4)
+  const piece = new Chess(position).get(landed as never)
+  if (!piece || piece.color !== me[0]) return theirMoveInWords(position, move)
+  return `You just moved your ${NAMES[piece.type]} to ${landed}.`
+}
+
 /** Like "you moved your queen to d4", for what I did in the real game. */
 export function myMoveInWords(position: string, move: string): string {
   const { piece, to, captured, san } = play(position, move)

@@ -1,7 +1,7 @@
 """The API. This is the only way the web page can reach the data."""
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx2
 import psycopg
@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import bugs
+import danger
 import database
 import getter
 import insights
@@ -52,6 +53,19 @@ class Moves(BaseModel):
     """All my moves in a puzzle so far. The last one is new."""
 
     moves: list[str] = Field(min_length=1, max_length=50)
+
+
+class DangerBoard(BaseModel):
+    """A board I'm looking at. The server remembers nothing, so the page sends it back."""
+
+    position: str = Field(max_length=100)
+    me: Literal["white", "black"]
+
+
+class Tap(DangerBoard):
+    """One piece I tapped, like c4."""
+
+    square: str = Field(pattern="^[a-h][1-8]$")
 
 
 class Pick(BaseModel):
@@ -136,6 +150,33 @@ def show_puzzle(puzzle_id: str, db: Database):
     if answer is None:
         raise HTTPException(409, "Try it first.")
     return answer
+
+
+@app.get("/danger/next")
+def get_danger_board(db: Database):
+    """Give me a board with something in danger. It only says how many, not where."""
+    return {"board": danger.next_board(db)}
+
+
+@app.post("/danger/taps")
+def tap_a_piece(tap: Tap, db: Database):
+    """Tell me if the piece I tapped is in danger, and why."""
+    try:
+        answer = danger.tap(db, tap.position, tap.square, tap.me)
+    except ValueError as problem:
+        raise HTTPException(422, "That is not a chess position.") from problem
+    if answer is None:
+        raise HTTPException(404, "There is no piece on that square.")
+    return answer
+
+
+@app.post("/danger/show-me")
+def show_danger(board: DangerBoard):
+    """Show me every piece in danger."""
+    try:
+        return {"pieces": danger.show_me(board.position, board.me)}
+    except ValueError as problem:
+        raise HTTPException(422, "That is not a chess position.") from problem
 
 
 @app.get("/games")

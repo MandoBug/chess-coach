@@ -111,6 +111,31 @@ export const tryPuzzle = (puzzle: Puzzle, moves: string[]) =>
 export const showPuzzle = (puzzle: Puzzle) =>
   ask<{ moves: string[]; themes: string[]; why: Why[] }>(`/puzzles/${puzzle.id}/show-me`, {})
 
+/** A board where something is in danger. It says how many pieces, but not which ones. */
+export interface DangerBoard {
+  position: string
+  last_move: string
+  me: 'white' | 'black'
+  to_find: number
+}
+
+/** What the server says about a piece I tapped. */
+export interface TapAnswer {
+  /** False for pawns and kings. Those don't count here, not even as a wrong tap. */
+  counts: boolean
+  good: boolean
+  reason: string | null
+  arrows: string[]
+}
+
+export const getDangerBoard = () => ask<{ board: DangerBoard | null }>('/danger/next')
+
+export const tapPiece = ({ position, me }: DangerBoard, square: string) =>
+  ask<TapAnswer>('/danger/taps', { position, me, square })
+
+export const showDanger = ({ position, me }: DangerBoard) =>
+  ask<{ pieces: (Why & { square: string })[] }>('/danger/show-me', { position, me })
+
 /** One game in my list. */
 export interface Game {
   id: string

@@ -261,12 +261,12 @@
 }
 
 /* Both go from left to right, like the wind. */
-.cherry-blossoms .leaving > * {
+.cherry-blossoms .leaving :is(.words, .board-space, .actions) {
   mask: linear-gradient(90deg, transparent 33%, #000 67%) 0 0 / 300% 100%;
   animation: sweep 300ms ease-in both;
 }
 
-.cherry-blossoms .arriving > * {
+.cherry-blossoms .arriving :is(.words, .board-space, .actions) {
   mask: linear-gradient(90deg, #000 33%, transparent 67%) 0 0 / 300% 100%;
   animation: sweep 450ms ease-out both;
 }
@@ -329,8 +329,8 @@
 @media (prefers-reduced-motion: reduce) {
   .cherry-blossoms .blossoms *,
   .cherry-blossoms .content::before,
-  .cherry-blossoms .leaving > *,
-  .cherry-blossoms .arriving > * {
+  .cherry-blossoms .leaving :is(.words, .board-space, .actions),
+  .cherry-blossoms .arriving :is(.words, .board-space, .actions) {
     mask: none;
     animation: none;
   }

@@ -91,6 +91,15 @@ CREATE TABLE IF NOT EXISTS puzzle_tries (
     tried_at        timestamptz NOT NULL DEFAULT now()
 );
 
+-- Every piece I tapped in "Spot the danger", right or wrong.
+CREATE TABLE IF NOT EXISTS danger_taps (
+    id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    position        text NOT NULL,
+    square          text NOT NULL,
+    good            boolean NOT NULL,
+    tapped_at       timestamptz NOT NULL DEFAULT now()
+);
+
 -- What I picked in the app. One row for each thing I can pick.
 CREATE TABLE IF NOT EXISTS settings (
     name            text PRIMARY KEY,

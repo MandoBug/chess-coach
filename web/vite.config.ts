@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: {
       '/bugs': api,
       '/puzzles': api,
+      '/danger': api,
       '/games': api,
       '/insights': api,
       '/stats': api,
