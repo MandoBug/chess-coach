@@ -95,7 +95,9 @@ function solved(puzzle: Puzzle, answer: PuzzleAnswer) {
   }
   if (puzzle.seen_before) return { title: 'You got it this time.', detail: theme }
   const up = answer.level - puzzle.level
-  return { title: 'You got it.', detail: together(theme, `Your level went up ${up}, to ${answer.level}.`) }
+  // An easy one can be worth less than 1 point.
+  const level = up > 0 ? `Your level went up ${up}, to ${answer.level}.` : `Your level is ${answer.level}.`
+  return { title: 'You got it.', detail: together(theme, level) }
 }
 
 /** Some puzzles have no theme I explain, and then only the second part is left. */

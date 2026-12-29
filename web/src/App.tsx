@@ -7,6 +7,7 @@ import { LookWheel } from './LookWheel'
 import { MyStats } from './MyStats'
 import { Puzzles } from './Puzzles'
 import { useAnswer } from './useAnswer'
+import { useKeys } from './useKeys'
 import { useLook } from './useLook'
 import { usePageChange } from './usePageChange'
 
@@ -25,6 +26,7 @@ export function App() {
   const address = useAddress()
   const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
   const { shown, phase } = usePageChange(here, pageChange)
+  useKeys()
 
   // A bug I want to solve right now, from the review of a game.
   const [wantedBug, setWantedBug] = useState<{ id: number } | null>(null)

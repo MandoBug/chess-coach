@@ -99,5 +99,5 @@ function nothingToFix(processing: number) {
     const games = processing === 1 ? '1 game' : `${processing} games`
     return { title: 'Nothing to fix yet.', detail: `Still checking ${games}. Give it a minute.` }
   }
-  return { title: 'Nothing to fix today.', detail: 'Go play a game. New bugs show up after.' }
+  return { title: 'Nothing to fix today.', detail: 'Do a few puzzles, or go play a game. New bugs show up after.' }
 }

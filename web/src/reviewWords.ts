@@ -17,6 +17,10 @@ export function gameStory(game: Game, review: Review | null) {
   }
   if (!review) return { title: 'Opening this game.', detail: '' }
 
+  if (review.my_moves === 0) {
+    return { title: 'Nobody really played.', detail: `${howItEnded(review)} Nothing to look at here.` }
+  }
+
   const caught = review.moments.filter((moment) => moment.kind === 'caught').length
   const good = review.my_moves - review.mistakes
   return {
@@ -38,6 +42,7 @@ export const mistakesInWords = (mistakes: number) =>
 
 /** Like "You lost on time." */
 function howItEnded({ result, how }: Pick<Game, 'result' | 'how'>) {
+  if (how === 'agreed to a draw') return 'You both agreed to a draw.'
   if (result === 'drew') return `It was a draw: ${how}.`
   if (how === 'checkmate') return `You ${result} by checkmate.`
   if (how.includes('time ran out')) return `You ${result} on time.`
