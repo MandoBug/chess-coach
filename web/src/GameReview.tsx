@@ -84,7 +84,11 @@ export function GameReview({ open, onSolve }: Props) {
     >
       {game ? (
         <div className="stats">
-          {review ? <ChanceLine review={review} onChoose={setAt} /> : <div />}
+          {review && review.my_moves > 0 ? (
+            <ChanceLine review={review} onChoose={setAt} />
+          ) : (
+            <div />
+          )}
           <GamesTable games={games} chosen={game.id} onChoose={choose} />
         </div>
       ) : (
@@ -149,7 +153,11 @@ function LookAtMoment({ moment, isLast, onBack, onNext, onSolve }: MomentProps) 
     ? playingAround(moment, onBoard)
     : momentInWords(moment, showBetter)
   const arrows = exploring || !moves.length ? [] : showBetter ? better!.arrows : moment.arrows
-  const next = <button onClick={onNext}>{isLast ? 'Done' : 'Next'}</button>
+  const next = (
+    <button data-key="ArrowRight" onClick={onNext}>
+      {isLast ? 'Done' : 'Next'}
+    </button>
+  )
 
   return (
     <Page
@@ -162,7 +170,7 @@ function LookAtMoment({ moment, isLast, onBack, onNext, onSolve }: MomentProps) 
           </ExploreButtons>
         ) : (
           <div className="buttons">
-            <button className="quiet" onClick={onBack}>
+            <button className="quiet" data-key="ArrowLeft" onClick={onBack}>
               Back
             </button>
             {better && (

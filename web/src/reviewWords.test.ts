@@ -52,6 +52,12 @@ test('says how it ended in a normal sentence', () => {
   expect(ending('won', 'they gave up')).toBe('You won because they gave up')
   expect(ending('won', 'their time ran out')).toBe('You won on time')
   expect(ending('drew', 'stalemate')).toBe('It was a draw: stalemate')
+  expect(ending('drew', 'agreed to a draw')).toBe('You both agreed to a draw')
+})
+
+test('has little to say about a game without moves', () => {
+  const empty = { ...REVIEW, result: 'won' as const, how: 'they left', my_moves: 0, moments: [] }
+  expect(gameStory(GAME, empty).detail).toBe('You won because they left. Nothing to look at here.')
 })
 
 test('says so while Stockfish is still busy, or gave up', () => {

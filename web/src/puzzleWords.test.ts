@@ -54,6 +54,9 @@ test('says how it went', () => {
   expect(first.title).toBe('You got it.')
   expect(first.detail).toBe('A fork: one piece attacks two things at once. Your level went up 20, to 620.')
 
+  const easy = puzzleInWords(solved({ level: 600 }), PUZZLE, LINE)
+  expect(easy.detail).toContain('Your level is 600.')
+
   const late = puzzleInWords(solved({ first_try: false }), PUZZLE, LINE)
   expect(late.title).toBe('There it is.')
   expect(late.detail).toContain('again in a few days')
