@@ -196,7 +196,7 @@ def explain(board, move, kind, before, turn, bug):
     is_open_bug = bug is not None and not bug["solved"]
     return {
         "reason": why.why_bad(board, move, next_moves, missed),
-        "arrows": turn.expected[:1],
+        "arrows": [] if missed else why.point_at_their_answer(board, move, next_moves),
         "better": None if is_open_bug else better,
         "bug": bug,
     }

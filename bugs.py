@@ -160,7 +160,7 @@ def reasons(db, bug_id):
             arrows = why.what_to_point_at(board, played)
         else:
             reason = why.why_bad(board, played, line, missed)
-            arrows = [line[0].uci()[:4]] if line else []  # What they do about it.
+            arrows = [] if missed else why.point_at_their_answer(board, played, line)
         found[move] = {"reason": reason, "arrows": arrows}
     return found
 

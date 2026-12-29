@@ -199,3 +199,16 @@ def test_points_at_what_the_words_mean():
     # A checkmate points at every square the king can't go to.
     back_row = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"
     assert arrows(back_row, "a1a8") == ["a8f8", "a8h8"]
+
+
+def their_arrow(position, *line):
+    return why.point_at_their_answer(*play(position, *line))
+
+
+def test_points_at_their_answer_only_if_the_words_talk_about_it():
+    # "Then queen to h4 is checkmate."
+    lets_the_queen_in = "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"
+    assert their_arrow(lets_the_queen_in, "g2g4", "d8h4") == ["d8h4"]
+    # "Nothing goes wrong right away." An arrow here would only be a random line.
+    assert their_arrow(chess.STARTING_FEN, "a2a3", "e7e5") == []
+    assert their_arrow(chess.STARTING_FEN, "a2a3") == []
