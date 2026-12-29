@@ -117,25 +117,87 @@
   animation: sway 6.5s ease-in-out infinite alternate;
 }
 
+.cherry-blossoms .branch picture {
+  display: block;
+}
+
 .cherry-blossoms .branch picture img {
   width: 100%;
 }
 
-.cherry-blossoms .caterpillar {
+/* My own branch, under the big one. It starts behind the flowers, so it seems to grow there. */
+
+.cherry-blossoms .twig {
   position: absolute;
-  top: 42%;
-  left: 60%;
-  width: 11%;
-  rotate: 5deg;
-  transform-origin: 100% 100%;
-  animation: inch 2.4s ease-in-out infinite;
+  z-index: -1;
+  top: 57%;
+  left: -2%;
+  width: 134%;
+  aspect-ratio: 1670 / 356;
 }
 
-/* On a short phone the branch hangs behind the links, so it starts out of the dark. */
+.cherry-blossoms .twig img:first-child {
+  width: 100%;
+}
+
+.cherry-blossoms .bloom {
+  position: absolute;
+  width: 6.6%;
+  aspect-ratio: 1;
+  background: url(./blooms.webp) calc(var(--place) * 100% / 3) / 400% 100%;
+  transform: translate(-50%, -50%) rotate(calc(var(--place) * 37deg));
+  animation: open 900ms calc(var(--place) * 90ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.cherry-blossoms .caterpillar {
+  position: absolute;
+  width: 8.4%;
+  translate: -50% -100%;
+  transform-origin: 100% 100%;
+  transition: 2.4s ease-in-out;
+  transition-property: left, top, rotate, opacity;
+  animation: inch 1.2s ease-in-out infinite;
+}
+
+/* Butterflies. The wings are drawn flat, and closing them is just making them narrow. */
+
+.cherry-blossoms .butterfly {
+  position: absolute;
+  width: 32px;
+  overflow: visible;
+  animation:
+    hatch 1.6s ease-out both,
+    flutter 17s ease-in-out infinite;
+}
+
+.cherry-blossoms .wings {
+  transform-origin: 50px 0;
+  animation: flap 420ms ease-in-out infinite alternate;
+}
+
+.cherry-blossoms .butterfly .light { fill: #fff; opacity: 0.65; }
+.cherry-blossoms .butterfly .dot { fill: #fff7e0; }
+.cherry-blossoms .butterfly .body { fill: #241a33; }
+.cherry-blossoms .butterfly .feelers { fill: none; stroke: #fff; stroke-width: 2; opacity: 0.75; }
+
+/* On a short phone everything starts under the links, and my branch gets the free side. */
 @media (max-height: 720px) and (max-width: 899px) {
-  .cherry-blossoms .branch {
+  .cherry-blossoms .blossoms {
     top: 24px;
+  }
+
+  .cherry-blossoms .branch picture {
     mask: linear-gradient(transparent, #000 30%);
+  }
+
+  .cherry-blossoms .twig {
+    top: 12%;
+    left: 72%;
+    width: 172%;
+  }
+
+  .cherry-blossoms .butterfly {
+    width: 20px;
   }
 }
 
@@ -148,11 +210,14 @@
     aspect-ratio: 1200 / 1120;
   }
 
-  .cherry-blossoms .caterpillar {
-    top: 43.6%;
-    left: 61.5%;
-    width: 8%;
-    rotate: 8deg;
+  .cherry-blossoms .twig {
+    top: 65%;
+    left: 5%;
+    width: 98%;
+  }
+
+  .cherry-blossoms .butterfly {
+    width: 46px;
   }
 
   .cherry-blossoms .progress .flowers i {
@@ -216,6 +281,25 @@
   75% { transform: scale(1.03, 0.98); }
 }
 
+@keyframes open {
+  from { scale: 0; }
+}
+
+@keyframes hatch {
+  from { scale: 0; opacity: 0; }
+}
+
+@keyframes flutter {
+  0%, 100% { translate: 0; rotate: 14deg; }
+  20% { translate: -34px 16px; rotate: -18deg; }
+  45% { translate: -12px 34px; rotate: 8deg; }
+  70% { translate: 18px 14px; rotate: 26deg; }
+}
+
+@keyframes flap {
+  to { transform: scaleX(0.35); }
+}
+
 @keyframes fall {
   5%, 90% { opacity: 0.95; }
   100% { translate: 24vw 108vh; }
@@ -251,7 +335,8 @@
     animation: none;
   }
 
-  .cherry-blossoms .flowers i::after {
+  .cherry-blossoms .flowers i::after,
+  .cherry-blossoms .caterpillar {
     transition: none;
   }
 }

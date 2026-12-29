@@ -16,7 +16,7 @@ export const cherryBlossoms: Look = {
   pageChange: { leave: 300, arrive: 450 },
   progressWords: (solved, total) => {
     const left = total - solved
-    if (left === 0) return 'It bloomed'
+    if (left === 0) return 'A new flower on your branch'
     return `${left} ${left === 1 ? 'day' : 'days'} until it blooms`
   },
 }
