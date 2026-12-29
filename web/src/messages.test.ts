@@ -21,7 +21,7 @@ const bug: Bug = {
 const check: Bug = { ...bug, times_solved: 3, is_check: true }
 
 function answer(good: boolean, times_solved: number): Answer {
-  return { good, times_solved, best: good, good_moves: ['d8h4'], why: null, can_show_me: false }
+  return { good, times_solved, best: good, good_moves: ['d8h4'], problem: null, why: null, can_show_me: false }
 }
 
 const afterRight = (bug: Bug, solved: number) =>

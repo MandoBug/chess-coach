@@ -2,10 +2,11 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 
 import { getNextPuzzle, type Puzzle, showPuzzle, tryPuzzle } from './api'
 import { Board } from './Board'
-import { positionAfter, whoseTurn } from './explore'
+import { CardButtons, ExploreButtons } from './DoneButtons'
+import { positionAfter } from './explore'
 import type { Look } from './looks'
 import { Page } from './Page'
-import { type PuzzleStep, puzzleInWords } from './puzzleWords'
+import { mySide, type PuzzleStep, puzzleInWords } from './puzzleWords'
 
 /** How long I get to see my own move before they answer. */
 const THEY_THINK = 550
@@ -56,35 +57,53 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
   const onMove = useCallback(
     async (move: string) => {
       if (!puzzle) return
+      // Moving a piece once I'm done is just playing around.
+      if (step.name === 'cards') {
+        setStep({ name: 'exploring', line: movesOnBoard(step, moves), extra: [move] })
+        return
+      }
+      if (step.name === 'exploring') {
+        setStep({ ...step, extra: [...step.extra, move] })
+        return
+      }
       setStep({ name: 'checking' })
       try {
         const answer = await tryPuzzle(puzzle, [...onlyMine(moves), move])
         setLevel(answer.level)
         if (!answer.good) {
           setResets((count) => count + 1)
-          setStep({ name: 'wrong' })
+          setStep({ name: 'wrong', problem: answer.problem })
           return
         }
-        setMoves([...moves, move])
-        setStep(answer.done ? { name: 'solved', answer } : { name: 'their turn', reply: answer.reply! })
+        const line = [...moves, move]
+        setMoves(line)
+        setStep(
+          answer.done
+            ? { name: 'solved', answer, line, why: answer.why! }
+            : { name: 'their turn', reply: answer.reply! },
+        )
       } catch {
         setStep({ name: 'no server', tryAgain: () => onMove(move) })
       }
     },
-    [puzzle, moves],
+    [puzzle, moves, step],
   )
 
   const lookAtAnswer = async () => {
     if (!puzzle) return
     try {
-      const { moves: line, themes } = await showPuzzle(puzzle)
-      setStep({ name: 'shown', line, themes })
+      const { moves: line, themes, why } = await showPuzzle(puzzle)
+      setStep({ name: 'shown', line, themes, why })
     } catch {
       setStep({ name: 'no server', tryAgain: lookAtAnswer })
     }
   }
 
   const { title, detail } = puzzleInWords(step, puzzle, moves)
+  const done = step.name === 'solved' || step.name === 'shown'
+  const onBoard = movesOnBoard(step, moves)
+  const showCard = (at: number) => setStep(cardOrExplore(step, at))
+  const nextPuzzle = <button onClick={loadNextPuzzle}>Next puzzle</button>
 
   return (
     <Page
@@ -92,15 +111,30 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
       detail={detail}
       actions={
         <>
-          {puzzle && (
+          {puzzle && step.name !== 'cards' && step.name !== 'exploring' && (
             <div className="progress">
               <Progress solved={countFound(step, puzzle, moves)} total={puzzle.moves_to_find} />
-              <span>Level {level}</span>
+              {!done && <span>Level {level}</span>}
             </div>
           )}
           {step.name === 'wrong' && <button onClick={lookAtAnswer}>Show me</button>}
-          {(step.name === 'solved' || step.name === 'shown') && (
-            <button onClick={loadNextPuzzle}>Next puzzle</button>
+          {done && (
+            <div className="buttons">
+              <button className="quiet" onClick={() => showCard(0)}>
+                See why
+              </button>
+              {nextPuzzle}
+            </div>
+          )}
+          {step.name === 'cards' && (
+            <CardButtons at={step.at} count={step.why.length} onShow={showCard}>
+              {nextPuzzle}
+            </CardButtons>
+          )}
+          {step.name === 'exploring' && (
+            <ExploreButtons moves={step.extra} onChange={(extra) => setStep({ ...step, extra })}>
+              {nextPuzzle}
+            </ExploreButtons>
           )}
           {step.name === 'no server' && <button onClick={step.tryAgain}>Try again</button>}
           {step.name === 'no puzzles' && <button onClick={loadNextPuzzle}>Try again</button>}
@@ -110,11 +144,11 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
       {/* Hold the board's place while it loads, so nothing jumps. */}
       {puzzle ? (
         <Board
-          position={positionAfter(puzzle.position, moves)}
-          mySide={whoseTurn(positionAfter(puzzle.position, [puzzle.their_move]))}
-          lastMove={moves.at(-1) ?? null}
-          arrow={null}
-          canMove={step.name === 'my turn' || step.name === 'wrong'}
+          position={positionAfter(puzzle.position, onBoard)}
+          mySide={mySide(puzzle)}
+          lastMove={onBoard.at(-1) ?? null}
+          arrows={step.name === 'cards' ? step.why[step.at].arrows : []}
+          canMove={['my turn', 'wrong', 'cards', 'exploring'].includes(step.name)}
           resets={resets}
           onMove={onMove}
         />
@@ -126,6 +160,20 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
 }
 
 const onlyMine = (moves: string[]) => moves.filter((_, i) => i % 2 === 1)
+
+/** A card shows the board right after that move of mine. */
+function movesOnBoard(step: PuzzleStep, moves: string[]) {
+  if (step.name === 'cards') return step.line.slice(0, 2 * step.at + 2)
+  if (step.name === 'exploring') return [...step.line, ...step.extra]
+  return moves
+}
+
+/** Show a card, or let me play on from the end if there are no more. */
+function cardOrExplore(step: PuzzleStep, at: number): PuzzleStep {
+  if (!('why' in step)) return step
+  const { line, why } = step
+  return at < why.length ? { name: 'cards', line, why, at } : { name: 'exploring', line, extra: [] }
+}
 
 /** How many of the moves I found myself. */
 function countFound(step: PuzzleStep, puzzle: Puzzle, moves: string[]) {

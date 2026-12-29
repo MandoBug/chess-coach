@@ -2,9 +2,9 @@
 
 import type { Answer, Bug, Reasons } from './api'
 import { type Card, cardInWords } from './cards'
-import { gameInWords, positionAfter, whoseTurn } from './explore'
+import { gameInWords, PLAYING_AROUND, positionAfter, whoseTurn } from './explore'
 import type { LookWords } from './looks'
-import { dayInWords, moveInWords, myMoveInWords, theirMoveInWords } from './words'
+import { afterWrongTry, dayInWords, moveInWords, myMoveInWords, theirMoveInWords } from './words'
 
 export type Step =
   | { name: 'loading' }
@@ -51,7 +51,7 @@ export function whatToSay(step: Step, bug: Bug | null, words: LookWords): Messag
     case 'exploring':
       return {
         title: gameInWords(positionAfter(bug.position, step.moves), whoseTurn(bug.position)),
-        detail: 'You move both sides now. Nothing here is saved.',
+        detail: PLAYING_AROUND,
       }
   }
 }
@@ -71,7 +71,7 @@ function whatHappened(bug: Bug) {
 function afterWrong(bug: Bug, answer: Answer, words: LookWords) {
   if (answer.can_show_me) return 'Keep going, or look at the answer and get it tomorrow.'
   if (failedCheck(bug, answer)) return words.lost
-  return 'What can you check, capture or threaten?'
+  return afterWrongTry(answer.problem)
 }
 
 function solved(bug: Bug, answer: Answer, words: LookWords) {

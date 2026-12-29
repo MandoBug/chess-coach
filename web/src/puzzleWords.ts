@@ -1,18 +1,21 @@
 // What the puzzles page says at each step.
 
-import type { Puzzle, PuzzleAnswer } from './api'
-import { positionAfter, whoseTurn } from './explore'
+import type { Puzzle, PuzzleAnswer, Why } from './api'
+import { gameInWords, PLAYING_AROUND, positionAfter, whoseTurn } from './explore'
 import { themeInWords } from './themes'
-import { moveInWords, theirMoveInWords } from './words'
+import { afterWrongTry, moveInWords, theirMoveInWords } from './words'
 
 export type PuzzleStep =
   | { name: 'loading' }
   | { name: 'their turn'; reply: string }
   | { name: 'my turn' }
   | { name: 'checking' }
-  | { name: 'wrong' }
-  | { name: 'solved'; answer: PuzzleAnswer }
-  | { name: 'shown'; line: string[]; themes: string[] }
+  | { name: 'wrong'; problem: string | null }
+  /** From here on, the line is every move from both sides, and there is one why for each of mine. */
+  | { name: 'solved'; answer: PuzzleAnswer; line: string[]; why: Why[] }
+  | { name: 'shown'; line: string[]; themes: string[]; why: Why[] }
+  | { name: 'cards'; line: string[]; why: Why[]; at: number }
+  | { name: 'exploring'; line: string[]; extra: string[] }
   | { name: 'no puzzles' }
   /** Remembers what I was doing, so I can pick up from there. */
   | { name: 'no server'; tryAgain: () => void }
@@ -35,7 +38,7 @@ export function puzzleInWords(step: PuzzleStep, puzzle: Puzzle | null, moves: st
     case 'checking':
       return moves.length < 2 ? start(puzzle) : keepGoing(puzzle, moves)
     case 'wrong':
-      return { title: 'Not that one. Try again.', detail: 'What can you check, capture or threaten?' }
+      return { title: 'Not that one. Try again.', detail: afterWrongTry(step.problem) }
     case 'solved':
       return solved(puzzle, step.answer)
     case 'shown':
@@ -43,8 +46,18 @@ export function puzzleInWords(step: PuzzleStep, puzzle: Puzzle | null, moves: st
         title: 'Here’s how it goes.',
         detail: together(themeInWords(step.themes), COMES_BACK),
       }
+    case 'cards':
+      return { title: cardTitle(puzzle, step.line, step.at), detail: step.why[step.at].reason }
+    case 'exploring': {
+      const now = positionAfter(puzzle.position, [...step.line, ...step.extra])
+      return { title: gameInWords(now, mySide(puzzle)), detail: PLAYING_AROUND }
+    }
   }
 }
+
+/** They move first in every puzzle, so I'm the side that goes after that. */
+export const mySide = (puzzle: Puzzle) =>
+  whoseTurn(positionAfter(puzzle.position, [puzzle.their_move]))
 
 function start(puzzle: Puzzle) {
   const now = positionAfter(puzzle.position, [puzzle.their_move])
@@ -54,7 +67,7 @@ function start(puzzle: Puzzle) {
     title: `${theirMoveInWords(now, puzzle.their_move)} What’s your best move?`,
     detail: puzzle.seen_before
       ? `You missed this one before. ${toFind}`
-      : `You’re ${whoseTurn(now) === 'w' ? 'white' : 'black'}. ${toFind}`,
+      : `You’re ${mySide(puzzle) === 'w' ? 'white' : 'black'}. ${toFind}`,
   }
 }
 
@@ -65,6 +78,16 @@ function keepGoing(puzzle: Puzzle, moves: string[]) {
   return { title: 'Yes. Keep going.', detail: `They play ${moveInWords(before, moves.at(-1)!)}.` }
 }
 
+/** Like "Rook to d8.", or "Move 1 of 3: rook to d8." when there was more to find. */
+function cardTitle(puzzle: Puzzle, line: string[], at: number) {
+  const before = positionAfter(puzzle.position, line.slice(0, 2 * at + 1))
+  const move = moveInWords(before, line[2 * at + 1])
+  const count = line.length / 2
+  return count === 1
+    ? `${move[0].toUpperCase()}${move.slice(1)}.`
+    : `Move ${at + 1} of ${count}: ${move}.`
+}
+
 function solved(puzzle: Puzzle, answer: PuzzleAnswer) {
   const theme = themeInWords(answer.themes!)
   if (!answer.first_try) {
@@ -72,7 +95,7 @@ function solved(puzzle: Puzzle, answer: PuzzleAnswer) {
   }
   if (puzzle.seen_before) return { title: 'You got it this time.', detail: theme }
   const up = answer.level - puzzle.level
-  return { title: 'You got it.', detail: together(theme, `Your level went up ${up}.`) }
+  return { title: 'You got it.', detail: together(theme, `Your level went up ${up}, to ${answer.level}.`) }
 }
 
 /** Some puzzles have no theme I explain, and then only the second part is left. */

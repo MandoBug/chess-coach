@@ -19,10 +19,11 @@ export interface NextBug {
   games_processing: number
 }
 
-/** Why a move was good or bad, and the best answer to it. */
+/** Why a move was good or bad, and what to point at on the board while I read it. */
 export interface Why {
   reason: string
-  reply: string | null
+  /** From and to, like "d8f8". */
+  arrows: string[]
 }
 
 /** The reasons for my old move and every good one. Null if the server is still working on it. */
@@ -32,6 +33,8 @@ export interface Answer {
   good: boolean
   best: boolean
   good_moves: string[] | null
+  /** What a wrong move does to me, if that's easy to see. */
+  problem: string | null
   why: Reasons
   times_solved: number
   can_show_me: boolean
@@ -89,6 +92,10 @@ export interface PuzzleAnswer {
   done: boolean
   /** What they play next, if there is more to find. */
   reply: string | null
+  /** What a wrong move does to me, if that's easy to see. */
+  problem: string | null
+  /** Why each of my moves works, in order. Null until I'm done. */
+  why: Why[] | null
   /** What kind of puzzle it was, like "fork". Null until I'm done. */
   themes: string[] | null
   first_try: boolean | null
@@ -102,7 +109,7 @@ export const tryPuzzle = (puzzle: Puzzle, moves: string[]) =>
   ask<PuzzleAnswer>(`/puzzles/${puzzle.id}/moves`, { moves })
 
 export const showPuzzle = (puzzle: Puzzle) =>
-  ask<{ moves: string[]; themes: string[] }>(`/puzzles/${puzzle.id}/show-me`, {})
+  ask<{ moves: string[]; themes: string[]; why: Why[] }>(`/puzzles/${puzzle.id}/show-me`, {})
 
 export const getStats = () => ask<Stats>('/stats')
 

@@ -88,12 +88,17 @@ def try_move(db, bug_id, move):
     return {
         "good": good,
         "best": move == good_moves[0],
+        "problem": None if good else what_goes_wrong(bug[0], move),
         # Only shown once I got it right, so a wrong try never gives the answer away.
         "good_moves": good_moves if good else None,
         "why": reasons(db, bug_id) if good else None,
         "times_solved": all_progress(db)[bug_id].times_solved,
         "can_show_me": can_show_me(db, bug_id),
     }
+
+
+def what_goes_wrong(position, move):
+    return why.what_goes_wrong(chess.Board(position), chess.Move.from_uci(move))
 
 
 def can_show_me(db, bug_id):
@@ -138,9 +143,11 @@ def reasons(db, bug_id):
         played = chess.Move.from_uci(move)
         if move in good_moves:
             reason = why.why_good(board, played, line)
+            arrows = why.what_to_point_at(board, played)
         else:
             reason = why.why_bad(board, played, line, missed)
-        found[move] = {"reason": reason, "reply": line[0].uci() if line else None}
+            arrows = [line[0].uci()[:4]] if line else []  # What they do about it.
+        found[move] = {"reason": reason, "arrows": arrows}
     return found
 
 

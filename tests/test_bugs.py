@@ -93,10 +93,13 @@ def test_says_why_only_after_i_find_a_good_move(page, db):
     assert try_move(page, bug, "d8h4").json()["why"] == {
         "d7d6": {
             "reason": "You had checkmate in 1 move, and this let it go.",
-            "reply": "e1f2",
+            "arrows": ["e1f2"],
         },
-        "d8h4": {"reason": "Is checkmate.", "reply": None},
-        "d7d5": {"reason": "Threatens checkmate.", "reply": "e1f2"},
+        "d8h4": {
+            "reason": "Checkmate. Your queen covers f2. Their own pieces block d1, f1, d2 and e2.",
+            "arrows": ["h4f2"],
+        },
+        "d7d5": {"reason": "Threatens checkmate.", "arrows": []},
     }
 
 

@@ -17,9 +17,9 @@ const MY_FIRST_BUG: Bug = {
 }
 
 const WHY = {
-  f6g4: { reason: 'Nothing big right away.', reply: 'g2f3' },
-  d8d4: { reason: 'Your knight on f3 was in danger.', reply: 'd1f3' },
-  f3h2: { reason: 'Gives check.', reply: 'f1e2' },
+  f6g4: { reason: 'Nothing big right away.', arrows: [] },
+  d8d4: { reason: 'Your knight on f3 was in danger.', arrows: ['d1f3'] },
+  f3h2: { reason: 'Gives check.', arrows: [] },
 }
 
 test('starts with my old move, then the best one, then the others', () => {
@@ -29,7 +29,7 @@ test('starts with my old move, then the best one, then the others', () => {
     'Best: knight takes h2.',
     'Also good: knight to g4.',
   ])
-  expect(cards[0]).toMatchObject({ reason: 'Your knight on f3 was in danger.', reply: 'd1f3' })
+  expect(cards[0]).toMatchObject({ reason: 'Your knight on f3 was in danger.', arrows: ['d1f3'] })
 })
 
 test('has no cards while the server is still working out the reasons', () => {

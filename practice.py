@@ -2,6 +2,7 @@
 
 import chess
 
+import why
 from bugs import DAY_TRIED, TODAY, is_possible
 
 # Where I start. It's easy on purpose, and after that every puzzle moves me up or down.
@@ -126,11 +127,14 @@ def try_moves(db, puzzle_id, my_moves):
             "INSERT INTO puzzle_tries (puzzle_id, rating, good) VALUES (%s, %s, %s)",
             [puzzle_id, rating, good],
         )
+    played = [*moves[: 1 + 2 * turn], newest]
     return {
         "good": good,
         "done": done,
         "reply": replies[turn] if good and not done else None,
-        # These two only once I'm done, so they never give anything away.
+        "problem": None if good else what_goes_wrong(position, played),
+        # These only once I'm done, so they never give anything away.
+        "why": reasons(position, played) if done else None,
         "themes": themes if done else None,
         "first_try": got_it_first_try(db, puzzle_id) if done else None,
         "level": my_level(db),
@@ -148,8 +152,34 @@ def show_me(db, puzzle_id):
     ).fetchone()
     if not missed_today:
         return None
-    _, moves, _, themes = get_puzzle(db, puzzle_id)
-    return {"moves": moves, "themes": themes}
+    position, moves, _, themes = get_puzzle(db, puzzle_id)
+    return {"moves": moves, "themes": themes, "why": reasons(position, moves)}
+
+
+def reasons(position, moves):
+    """Say why each of my moves works, and at the end what I won with all of them.
+
+    The arrows are for the board, so I can see what the words mean.
+    """
+    board = chess.Board(position)
+    line = [chess.Move.from_uci(move) for move in moves]
+    won = why.what_i_won(board.copy(), line) if len(line) > 2 else None
+
+    found = []
+    for number, move in enumerate(line):
+        if number % 2 == 1:
+            reason = why.why_good(board, move, line[number + 1 :])
+            found.append({"reason": reason, "arrows": why.what_to_point_at(board, move)})
+        board.push(move)
+    if won:
+        found[-1]["reason"] += f" In the end you win {won}."
+    return found
+
+
+def what_goes_wrong(position, moves):
+    """Say what my last move does to me, if it was a wrong one."""
+    *earlier, wrong = moves
+    return why.what_goes_wrong(board_after(position, earlier), chess.Move.from_uci(wrong))
 
 
 def got_it_first_try(db, puzzle_id):
