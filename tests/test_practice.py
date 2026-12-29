@@ -57,6 +57,8 @@ def test_never_sends_the_answer_early(page, db):
 
     wrong = play(page, "abc12", "h6f6").json()
     assert (wrong["good"], wrong["reply"], wrong["themes"]) == (False, None, None)
+    assert wrong["why"] is None
+    assert "e6e7" not in str(wrong)
 
 
 def test_plays_their_reply_until_i_found_every_move(page, db):
@@ -70,10 +72,28 @@ def test_plays_their_reply_until_i_found_every_move(page, db):
     assert tries(db) == [True]
 
 
+def test_says_why_each_move_works_once_im_done(page, db):
+    add_puzzle(db, "abc12")
+    first, second, third = [why["reason"] for why in solve(page, "abc12")["why"]]
+    assert first.startswith("Gets your rook out of danger, takes their rook for free")
+    assert second == "Threatens checkmate."
+    assert third.endswith("takes back their queen. In the end you win a queen for a knight.")
+
+    play(page, "abc12", "h6f6")
+    assert page.post("/puzzles/abc12/show-me").json()["why"][0]["reason"] == first
+
+
+def test_says_what_a_wrong_move_does_to_me(page, db):
+    add_puzzle(db, "abc12")
+    assert play(page, "abc12", "h6h7").json()["problem"] == "That puts your queen in danger."
+
+
 def test_any_checkmate_is_good_enough(page, db):
     add_puzzle(db, "mate1", position=TWO_MATES, moves=["h7h6", "g6g7"])
     other = play(page, "mate1", "e1e8").json()
     assert (other["good"], other["done"]) == (True, True)
+    # It explains the move I played, not the one in the answer.
+    assert "Your rook covers" in other["why"][0]["reason"]
 
 
 def test_moves_that_make_no_sense_are_not_tries(page, db):

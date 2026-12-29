@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
 import { makeCards } from './cards'
+import { CardButtons, ExploreButtons } from './DoneButtons'
 import { positionAfter, whoseTurn } from './explore'
 import type { Look, LookWords } from './looks'
 import { type Step, whatToSay } from './messages'
@@ -95,6 +96,7 @@ export function FixBugs({ open, look, countFixed }: Props) {
   const canShowMe =
     (step.name === 'my turn' && step.canShowMe) ||
     (step.name === 'wrong' && step.answer.can_show_me)
+  const nextBug = <button onClick={loadNextBug}>Next bug</button>
 
   return (
     <Page
@@ -113,30 +115,18 @@ export function FixBugs({ open, look, countFixed }: Props) {
               <button className="quiet" onClick={() => showCard(0)}>
                 {cards.length ? 'See why' : 'Explore'}
               </button>
-              <button onClick={loadNextBug}>Next bug</button>
+              {nextBug}
             </div>
           )}
           {step.name === 'cards' && (
-            <div className="buttons">
-              <button className="quiet" disabled={step.at === 0} onClick={() => showCard(step.at - 1)}>
-                Back
-              </button>
-              <button className="quiet" onClick={() => showCard(step.at + 1)}>
-                {step.at < cards.length - 1 ? 'More' : 'Explore'}
-              </button>
-              <button onClick={loadNextBug}>Next bug</button>
-            </div>
+            <CardButtons at={step.at} count={cards.length} onShow={showCard}>
+              {nextBug}
+            </CardButtons>
           )}
           {step.name === 'exploring' && (
-            <div className="buttons">
-              <button className="quiet" disabled={!moves.length} onClick={() => explore(moves.slice(0, -1))}>
-                Undo
-              </button>
-              <button className="quiet" disabled={!moves.length} onClick={() => explore()}>
-                Reset
-              </button>
-              <button onClick={loadNextBug}>Next bug</button>
-            </div>
+            <ExploreButtons moves={moves} onChange={explore}>
+              {nextBug}
+            </ExploreButtons>
           )}
           {canShowMe && <button onClick={lookAtAnswer}>Show me</button>}
           {step.name === 'no server' && <button onClick={loadNextBug}>Try again</button>}
@@ -149,7 +139,7 @@ export function FixBugs({ open, look, countFixed }: Props) {
           position={positionAfter(bug.position, moves)}
           mySide={whoseTurn(bug.position)}
           lastMove={moves.at(-1) ?? bug.their_move}
-          arrow={whereToPoint(step)}
+          arrows={whereToPoint(step)}
           canMove={['my turn', 'wrong', 'cards', 'exploring'].includes(step.name)}
           resets={resets}
           onMove={onMove}
@@ -182,13 +172,10 @@ function cardsFor(bug: Bug, step: Step) {
   return []
 }
 
-/** Point at the best move once I'm done, or at what they do about my old move. */
-function whereToPoint(step: Step): string | null {
-  if (step.name === 'cards') {
-    const card = step.cards[step.at]
-    return card.kind === 'old' ? card.reply : null
-  }
-  if (step.name === 'shown') return step.goodMoves[0]
-  if (step.name === 'solved' && !step.answer.best) return step.answer.good_moves![0]
-  return null
+/** Point at what a card is about, or at the best move if I didn't find that one. */
+function whereToPoint(step: Step): string[] {
+  if (step.name === 'cards') return step.cards[step.at].arrows
+  if (step.name === 'shown') return [step.goodMoves[0]]
+  if (step.name === 'solved' && !step.answer.best) return [step.answer.good_moves![0]]
+  return []
 }

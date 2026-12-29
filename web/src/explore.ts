@@ -13,6 +13,8 @@ export function positionAfter(position: string, moves: string[]): string {
 
 export const whoseTurn = (position: string): Color => new Chess(position).turn()
 
+export const PLAYING_AROUND = 'You move both sides now. Nothing here is saved.'
+
 /** One short line about where the game is now. */
 export function gameInWords(position: string, mySide: Color): string {
   const game = new Chess(position)

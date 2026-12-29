@@ -1,14 +1,11 @@
 // After a bug is done, I flip through its moves: my old one, the best one, then the other good ones.
 
-import type { Bug, Reasons } from './api'
+import type { Bug, Reasons, Why } from './api'
 import { moveInWords } from './words'
 
-export interface Card {
+export interface Card extends Why {
   kind: 'old' | 'best' | 'good'
   move: string
-  reason: string
-  /** What they do about it, or null if the game is over. */
-  reply: string | null
 }
 
 export function makeCards(bug: Bug, goodMoves: string[], why: Reasons): Card[] {

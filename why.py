@@ -2,6 +2,17 @@
 
 import chess
 
+from checkmate import show_checkmate, why_checkmate
+from words import (
+    arrow,
+    count_moves,
+    in_words,
+    join,
+    piece_name,
+    pieces_in_words,
+    sentence,
+)
+
 VALUE = {
     chess.PAWN: 1,
     chess.KNIGHT: 3,
@@ -13,19 +24,34 @@ VALUE = {
 
 
 def why_good(board, move, line):
-    """Explain a good move. The line is what Stockfish expects to happen after it."""
+    """Explain a good move. The line is what should happen after it."""
     after = play(board, move)
-    reasons = good_for_me(board, after, move) + what_it_does(board, after, move)
+    if after.is_checkmate():
+        return f"Checkmate. {why_checkmate(after)}"
+
+    gives_up = what_i_give_up(board, after, move, line)
+    reasons = gives_up + good_for_me(board, after, move) + what_it_does(board, after, move)
+    if after.legal_moves.count() == 1:
+        reasons.append("leaves them only one move")
     more_moves = count_to_checkmate(after, line)
     if more_moves:
         reasons.append(f"leads to checkmate in {count_moves(more_moves)}")
 
-    if reasons:
-        return sentence(join(reasons))
-    if len(line) > 1:
+    said = sentence(join(reasons)) if reasons else "Nothing big right away."
+    needs_a_plan = gives_up or reasons in ([], ["gives check"])
+    if needs_a_plan and len(line) > 1:
         plan = in_words(play(after, line[0]), line[1])
-        return f"Nothing big right away. The plan is {plan} next."
-    return "Nothing big right away. It just gives you a better game."
+        return f"{said} The plan is {plan} next."
+    return said if reasons else f"{said} It just gives you a better game."
+
+
+def what_to_point_at(board, move):
+    """Return arrows for a good move: what covers the king, or the pieces it goes after."""
+    after = play(board, move)
+    if after.is_checkmate():
+        return show_checkmate(after)
+    direct, _ = new_targets(board, after, move)
+    return [arrow(move.to_square, target) for target in direct]
 
 
 def why_bad(board, move, line, missed_checkmate_in=None):
@@ -36,9 +62,61 @@ def why_bad(board, move, line, missed_checkmate_in=None):
     said = []
     if line:
         after, reply = play(board, move), line[0]
+        after.clear_stack()  # Taking back is only worth saying about my own moves.
         said += what_i_left(board, after, move, reply.to_square)
         said += what_they_do(after, reply, line[1:])
     return " ".join(said) or "Nothing goes wrong right away. You just missed something better."
+
+
+def what_goes_wrong(board, move):
+    """Say what a wrong try does to me, if it is easy to see. Never a hint about the answer."""
+    after = play(board, move)
+    if can_checkmate(after, after.turn):
+        return "That lets them checkmate you."
+    lost = [
+        square
+        for square in chess.SquareSet(after.occupied_co[board.turn])
+        if in_danger(after, square)
+        and not in_danger(board, move.from_square if square == move.to_square else square)
+    ]
+    return f"That puts your {pieces_in_words(after, lost)} in danger." if lost else None
+
+
+def what_i_won(board, line):
+    """Add up what both sides took in a puzzle, like "a rook for a pawn". Their move is first."""
+    me = not board.turn
+    taken = {chess.WHITE: [], chess.BLACK: []}
+    for move in line:
+        if move.promotion:
+            return None  # The new queen matters more than any of this.
+        if board.is_capture(move):
+            taken[board.turn].append(what_is_on(board, move))
+        board = play(board, move)
+    if board.is_checkmate() or in_danger(board, line[-1].to_square):
+        return None
+
+    mine, theirs = taken[me], taken[not me]
+    for piece in list(mine):
+        same = next((other for other in theirs if VALUE[other] == VALUE[piece]), None)
+        if same:
+            mine.remove(piece)
+            theirs.remove(same)
+    if sum(VALUE[piece] for piece in mine) <= sum(VALUE[piece] for piece in theirs):
+        return None
+    won = join([f"a {chess.piece_name(piece)}" for piece in mine])
+    lost = join([f"a {chess.piece_name(piece)}" for piece in theirs]) if theirs else None
+    return f"{won} for {lost}" if lost else won
+
+
+def what_i_give_up(board, after, move, line):
+    """Say if I let them take a piece that is worth more than what this move takes."""
+    they_take_it = line and line[0].to_square == move.to_square
+    if not they_take_it or not in_danger(after, move.to_square):
+        return []
+    piece = board.piece_type_at(move.from_square)
+    if board.is_capture(move) and VALUE[what_is_on(board, move)] >= VALUE[piece]:
+        return []
+    return [f"gives up your {chess.piece_name(piece)}"]
 
 
 def good_for_me(board, after, move):
@@ -47,13 +125,13 @@ def good_for_me(board, after, move):
     if can_checkmate(board, after.turn) and not can_checkmate(after, after.turn):
         does.append("stops a checkmate")
     saved = [
-        piece_name(board, square)
+        square
         for square in chess.SquareSet(board.occupied_co[board.turn])
         if in_danger(board, square)
         and not in_danger(after, move.to_square if square == move.from_square else square)
     ]
     if saved:
-        does.append(f"gets your {join(saved)} out of danger")
+        does.append(f"gets your {pieces_in_words(board, saved)} out of danger")
     return does
 
 
@@ -63,35 +141,74 @@ def what_it_does(board, after, move, theirs="their"):
         return ["is checkmate"]
 
     does = []
-    if board.is_capture(move):
+    if takes_back(board, move):
+        does.append(f"takes back {theirs} {chess.piece_name(what_is_on(board, move))}")
+    elif board.is_capture(move):
         does.append(f"takes {theirs} {what_it_takes(board, after, move)}")
     if move.promotion:
         does.append(f"makes a new {chess.piece_name(move.promotion)}")
+    elif is_one_step_from_queen(after, move):
+        does.append("gets a pawn 1 step from a new queen")
     if after.is_check():
         does.append("gives check")
     elif can_checkmate(after, board.turn):
         does.append("threatens checkmate")
-    targets = [
-        piece_name(after, square)
-        for square in after.attacks(move.to_square)
-        if after.color_at(square) == after.turn
-        and in_danger(after, square)
-        and not in_danger(board, square)
-    ]
-    if targets:
-        does.append(f"goes after {theirs} {join(targets)}")
+    direct, behind = new_targets(board, after, move)
+    if direct:
+        does.append(f"goes after {theirs} {pieces_in_words(after, direct)}")
+    if behind:
+        does.append(f"puts {theirs} {pieces_in_words(after, behind)} in danger")
     return does
+
+
+def new_targets(board, after, move):
+    """Find the pieces that a move puts in danger.
+
+    Some are attacked by the piece that moved, and some by a piece that was behind it.
+    """
+    in_new_danger = [
+        square
+        for square in chess.SquareSet(after.occupied_co[after.turn])
+        if in_danger(after, square) and not in_danger(board, square)
+    ]
+    attacked = after.attacks(move.to_square)
+    direct = [square for square in in_new_danger if square in attacked]
+    behind = [square for square in in_new_danger if square not in attacked]
+    return direct, behind
 
 
 def what_it_takes(board, after, move):
     """Name the piece this move takes, and what it costs."""
-    taken = chess.PAWN if board.is_en_passant(move) else board.piece_type_at(move.to_square)
+    taken = what_is_on(board, move)
     taker = board.piece_type_at(move.from_square)
     if wins_by_taking(after, move.to_square, after.turn) == 0:
         return f"{chess.piece_name(taken)} for free"
     if VALUE[taken] - VALUE[taker] > 1:
         return f"{chess.piece_name(taken)} for a {chess.piece_name(taker)}"
     return chess.piece_name(taken)
+
+
+def what_is_on(board, move):
+    """Return the kind of piece this move takes."""
+    return chess.PAWN if board.is_en_passant(move) else board.piece_type_at(move.to_square)
+
+
+def takes_back(board, move):
+    """Did they just take something on this square? Only a board that remembers can tell."""
+    if not board.move_stack or board.peek().to_square != move.to_square:
+        return False
+    before = board.copy(stack=1)
+    return before.is_capture(before.pop())
+
+
+def is_one_step_from_queen(after, move):
+    square = move.to_square
+    if after.piece_type_at(square) != chess.PAWN or chess.square_rank(square) not in (1, 6):
+        return False
+    mine = not after.turn
+    almost_there = 6 if mine == chess.WHITE else 1
+    can_be_taken = wins_by_taking(after, square, after.turn) > 0
+    return chess.square_rank(square) == almost_there and not can_be_taken
 
 
 def what_i_left(board, after, move, square):
@@ -184,31 +301,3 @@ def play(board, move):
     after = board.copy(stack=False)
     after.push(move)
     return after
-
-
-# Words
-
-
-def in_words(board, move):
-    """Say a move the way I would, like "queen takes f3"."""
-    if board.is_castling(move):
-        return "castling"
-    verb = "takes" if board.is_capture(move) else "to"
-    return f"{piece_name(board, move.from_square)} {verb} {chess.square_name(move.to_square)}"
-
-
-def piece_name(board, square):
-    return chess.piece_name(board.piece_type_at(square))
-
-
-def count_moves(count):
-    return "1 move" if count == 1 else f"{count} moves"
-
-
-def join(words):
-    """["a", "b", "c"] is "a, b and c"."""
-    return " and ".join(filter(None, [", ".join(words[:-1]), words[-1]]))
-
-
-def sentence(words):
-    return f"{words[0].upper()}{words[1:]}."

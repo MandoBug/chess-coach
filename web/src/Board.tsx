@@ -11,8 +11,8 @@ interface Props {
   /** The side at the bottom of the board. */
   mySide: Color
   lastMove: string | null
-  /** A move to point at with an arrow, once I am allowed to see it. */
-  arrow: string | null
+  /** From and to, like "d8f8". Only for once I'm allowed to see them. */
+  arrows?: string[]
   /** False while the server is thinking, or when the bug is done. */
   canMove: boolean
   /** Goes up by one to put the pieces back after a wrong move. */
@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** The board only shows what I want to do. It never decides if a move was right. */
-export function Board({ position, mySide, lastMove, arrow, canMove, resets, onMove }: Props) {
+export function Board({ position, mySide, lastMove, arrows = [], canMove, resets, onMove }: Props) {
   const element = useRef<HTMLDivElement>(null)
   const board = useRef<Api>(null)
 
@@ -60,10 +60,16 @@ export function Board({ position, mySide, lastMove, arrow, canMove, resets, onMo
     })
   }, [position, canMove, onMove, resets])
 
+  // As one string, so the same arrows don't get drawn again each time the page changes.
+  const pointing = arrows.join(' ')
   useEffect(() => {
-    const [from, to] = arrow ? squares(arrow) : []
-    board.current?.setAutoShapes(from ? [{ orig: from, dest: to, brush: 'yellow' }] : [])
-  }, [arrow, position])
+    const all = pointing.split(' ').filter(Boolean).map(squares)
+    // One arrow can be bold. With more, they get thin so I can still see the pieces.
+    const modifiers = { lineWidth: all.length > 1 ? 7 : 10 }
+    board.current?.setAutoShapes(
+      all.map(([orig, dest]) => ({ orig, dest, brush: 'yellow', modifiers })),
+    )
+  }, [pointing, position])
 
   return <div className="board" ref={element} />
 }

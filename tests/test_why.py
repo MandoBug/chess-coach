@@ -6,15 +6,23 @@ import why
 
 
 def good(position, move, *line):
-    return why.why_good(chess.Board(position), *moves(move, line))
+    return why.why_good(*play(position, move, *line))
 
 
 def bad(position, move, *line, **missed):
-    return why.why_bad(chess.Board(position), *moves(move, line), **missed)
+    return why.why_bad(*play(position, move, *line), **missed)
 
 
-def moves(move, line):
-    return chess.Move.from_uci(move), [chess.Move.from_uci(next) for next in line]
+def play(position, *line):
+    """Check that this could happen in a real game, or the test would prove nothing."""
+    board = chess.Board(position)
+    assert board.is_valid()
+    moves = [chess.Move.from_uci(move) for move in line]
+    after = board.copy()
+    for move in moves:
+        assert move in after.legal_moves
+        after.push(move)
+    return board, moves[0], moves[1:]
 
 
 # My first bug. My knight on f3 can be taken by their queen, and nothing protects it.
@@ -27,7 +35,8 @@ def test_my_first_bug():
         "Then their queen takes your knight for free."
     )
     assert good(FIRST_BUG, "f3h2", "f1e2") == (
-        "Gets your knight out of danger, takes their pawn for free and gives check."
+        "Gets your knight out of danger, takes their pawn for free, gives check "
+        "and leaves them only one move."
     )
 
 
@@ -73,9 +82,79 @@ def test_a_fork():
     )
 
 
+def test_taking_back_is_not_free():
+    # They took my queen on d5 first, so my pawn only takes theirs back.
+    board = chess.Board("4k3/8/4p3/3q4/8/8/8/3QK3 w - - 0 1")
+    board.push_uci("d1d5")
+    assert why.why_good(board, chess.Move.from_uci("e6d5"), []) == "Takes back their queen."
+
+
+def test_giving_up_a_piece_on_purpose():
+    # Their rook has to take, and then nobody watches the back row.
+    position = "3r2k1/5ppp/8/8/8/8/5PPP/1Q1R2K1 w - - 0 1"
+    assert good(position, "b1b8", "d8b8", "d1d8", "b8d8") == (
+        "Gives up your queen and threatens checkmate. The plan is rook to d8 next."
+    )
+
+
+def test_the_piece_behind_attacks_too():
+    # My knight gets out of the way, and my rook looks at their queen.
+    assert good("3q2k1/8/8/8/3N4/8/8/3RK3 w - - 0 1", "d4e6") == (
+        "Goes after their queen."
+    )
+    assert good("3q2k1/8/8/8/3N4/8/8/3RK3 w - - 0 1", "d4b3") == (
+        "Puts their queen in danger."
+    )
+
+
+def test_two_of_the_same_piece():
+    fork = "4k3/8/r3r3/8/8/3N4/8/6K1 w - - 0 1"
+    assert good(fork, "d3c5") == "Goes after their 2 rooks."
+
+
+def test_almost_a_queen():
+    assert good("8/8/1P6/8/8/6k1/8/6K1 w - - 0 1", "b6b7") == (
+        "Gets a pawn 1 step from a new queen."
+    )
+
+
+def goes_wrong(position, move):
+    board, wrong, _ = play(position, move)
+    return why.what_goes_wrong(board, wrong)
+
+
+def test_what_a_wrong_try_does_to_me():
+    queen_near_a_pawn = "4k3/8/2p5/8/8/8/8/3QK3 w - - 0 1"
+    assert goes_wrong(queen_near_a_pawn, "d1d5") == "That puts your queen in danger."
+    assert goes_wrong(queen_near_a_pawn, "d1d2") is None
+
+    # My rook was the only one watching the back row.
+    back_row = "4r1k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+    assert goes_wrong(back_row, "a1a7") == "That lets them checkmate you."
+
+    # My knight was already in danger. Saying that now would be a hint.
+    assert goes_wrong(FIRST_BUG, "a7a6") is None
+
+
+def won(position, *line):
+    board, first, rest = play(position, *line)
+    return why.what_i_won(board, [first, *rest])
+
+
+def test_what_i_won_in_the_end():
+    # Both rooks come off, and their bishop is left over.
+    position = "3r2k1/8/8/3R4/8/8/2B1b3/6K1 b - - 0 1"
+    assert won(position, "d8d5", "c2b3", "g8g7", "b3d5") is None
+    assert won("6k1/8/8/8/8/3r4/2B5/6K1 b - - 0 1", "g8g7", "c2d3") == "a rook"
+    rook_for_a_pawn = "6k1/8/8/8/3p4/4r3/3P4/6K1 b - - 0 1"
+    assert won(rook_for_a_pawn, "g8g7", "d2e3", "d4e3", "g1f1") == "a rook for a pawn"
+
+
 def test_checkmates():
     fools_mate = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
-    assert good(fools_mate, "d8h4") == "Is checkmate."
+    assert good(fools_mate, "d8h4") == (
+        "Checkmate. Your queen covers f2. Their own pieces block d1, f1, d2 and e2."
+    )
     assert bad(fools_mate, "d7d6", missed_checkmate_in=1) == (
         "You had checkmate in 1 move, and this let it go."
     )
@@ -98,3 +177,17 @@ def test_says_so_when_there_is_no_simple_reason():
     assert bad(start, "a2a3", "e7e5") == (
         "Nothing goes wrong right away. You just missed something better."
     )
+
+
+def arrows(position, move):
+    board, right, _ = play(position, move)
+    return why.what_to_point_at(board, right)
+
+
+def test_points_at_what_the_words_mean():
+    # A fork points at both. This one only attacks the queen, because kings don't count.
+    assert arrows("q3k3/1p6/8/3N4/8/8/8/4K3 w - - 0 1", "d5c7") == ["c7a8"]
+    assert arrows("4k3/8/r3r3/8/8/3N4/8/6K1 w - - 0 1", "d3c5") == ["c5a6", "c5e6"]
+    # A checkmate points at every square the king can't go to.
+    back_row = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"
+    assert arrows(back_row, "a1a8") == ["a8f8", "a8h8"]

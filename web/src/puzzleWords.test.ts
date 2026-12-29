@@ -18,10 +18,19 @@ const DONE: PuzzleAnswer = {
   good: true,
   done: true,
   reply: null,
+  problem: null,
+  why: ['Takes their rook.', 'Threatens checkmate.', 'Takes back their queen.'].map((reason) => ({
+    reason,
+    arrows: [],
+  })),
   themes: ['fork', 'long'],
   first_try: true,
   level: 620,
 }
+
+const LINE = ['f2g3', 'e6e7', 'b2b1', 'b3c1', 'b1c1', 'h6c1']
+const solved = (answer: Partial<PuzzleAnswer> = {}) =>
+  ({ name: 'solved', answer: { ...DONE, ...answer }, line: LINE, why: DONE.why! }) as const
 
 test('says what they did and how many moves to find', () => {
   const words = puzzleInWords({ name: 'my turn' }, PUZZLE, ['f2g3'])
@@ -41,11 +50,11 @@ test('says their answer once it’s on the board', () => {
 })
 
 test('says how it went', () => {
-  const first = puzzleInWords({ name: 'solved', answer: DONE }, PUZZLE, [])
+  const first = puzzleInWords(solved(), PUZZLE, LINE)
   expect(first.title).toBe('You got it.')
-  expect(first.detail).toBe('A fork: one piece attacks two things at once. Your level went up 20.')
+  expect(first.detail).toBe('A fork: one piece attacks two things at once. Your level went up 20, to 620.')
 
-  const late = puzzleInWords({ name: 'solved', answer: { ...DONE, first_try: false } }, PUZZLE, [])
+  const late = puzzleInWords(solved({ first_try: false }), PUZZLE, LINE)
   expect(late.title).toBe('There it is.')
   expect(late.detail).toContain('again in a few days')
 })
@@ -54,6 +63,27 @@ test('explains the most useful theme, or none', () => {
   expect(themeInWords(['short', 'fork', 'backRankMate'])).toContain('back rank')
   expect(themeInWords(['short', 'middlegame'])).toBe('')
 
-  const noTheme = puzzleInWords({ name: 'solved', answer: { ...DONE, themes: ['short'] } }, PUZZLE, [])
-  expect(noTheme.detail).toBe('Your level went up 20.')
+  const noTheme = puzzleInWords(solved({ themes: ['short'] }), PUZZLE, LINE)
+  expect(noTheme.detail).toBe('Your level went up 20, to 620.')
+})
+
+test('has one card for each of my moves', () => {
+  const card = (at: number) => ({ name: 'cards', line: LINE, why: DONE.why!, at }) as const
+  expect(puzzleInWords(card(0), PUZZLE, LINE)).toEqual({
+    title: 'Move 1 of 3: rook takes e7.',
+    detail: 'Takes their rook.',
+  })
+  expect(puzzleInWords(card(2), PUZZLE, LINE).title).toBe('Move 3 of 3: queen takes c1.')
+
+  const onlyOne = { ...card(0), line: LINE.slice(0, 2) }
+  expect(puzzleInWords(onlyOne, PUZZLE, []).title).toBe('Rook takes e7.')
+})
+
+test('says what a wrong move does to me, if there is something to say', () => {
+  const wrong = (problem: string | null) =>
+    puzzleInWords({ name: 'wrong', problem }, PUZZLE, ['f2g3']).detail
+  expect(wrong(null)).toBe('What can you check, capture or threaten?')
+  expect(wrong('That puts your queen in danger.')).toBe(
+    'That puts your queen in danger. What else can you check, capture or threaten?',
+  )
 })

@@ -34,6 +34,13 @@ export function myMoveInWords(position: string, move: string): string {
     : `you moved your ${NAMES[piece]} to ${to}`
 }
 
+/** A nudge after a wrong try. First what that move did to me, if there is something to say. */
+export function afterWrongTry(problem: string | null): string {
+  return problem
+    ? `${problem} What else can you check, capture or threaten?`
+    : 'What can you check, capture or threaten?'
+}
+
 /** Like "Sunday", or "December 27" if it was more than 6 days ago. */
 export function dayInWords(date: string, now = new Date()): string {
   const day = new Date(date)
