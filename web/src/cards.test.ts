@@ -12,6 +12,7 @@ const MY_FIRST_BUG: Bug = {
   my_move: 'd8d4',
   times_solved: 1,
   times_to_fix: 3,
+  is_check: false,
   can_show_me: false,
 }
 

@@ -14,9 +14,10 @@ export const cherryBlossoms: Look = {
   Picture: Blossoms,
   Progress: Flowers,
   pageChange: { leave: 300, arrive: 450 },
-  progressWords: (solved, total) => {
-    const left = total - solved
-    if (left === 0) return 'A new flower on your branch'
-    return `${left} ${left === 1 ? 'day' : 'days'} until it blooms`
+  words: {
+    daysLeft: (days) => `${days} until it blooms`,
+    fixed: 'A new flower on your branch.',
+    check: 'Find it, keep your flower',
+    lost: 'That flower closed. Fix this bug again to open it.',
   },
 }

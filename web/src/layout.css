@@ -435,7 +435,7 @@ a:focus-visible,
 .page {
   --board: round(down, min(100vw, 56dvh), 8px);
   height: 100dvh;
-  grid-template: minmax(0, 1fr) auto auto auto / 1fr;
+  grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
   justify-items: center;
 }
 
@@ -499,7 +499,7 @@ a:focus-visible,
   }
 }
 
-/* On the smallest phones, everything along the top moves a little closer. */
+/* On the smallest phones, everything in a row moves a little closer. */
 @media (max-width: 380px) {
   .page nav {
     right: 2px;
@@ -512,6 +512,14 @@ a:focus-visible,
 
   .look-wheel button {
     width: 32px;
+  }
+
+  .actions {
+    padding-inline: 16px;
+  }
+
+  .buttons button {
+    padding-inline: 10px;
   }
 }
 

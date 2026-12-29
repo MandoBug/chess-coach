@@ -1,6 +1,7 @@
 """Pick the next bug to fix, and check my tries."""
 
 import io
+from collections import defaultdict
 
 import chess
 import chess.pgn
@@ -15,13 +16,15 @@ DAY_SHOWN = "(shown_at AT TIME ZONE 'America/Los_Angeles')::date"
 
 # My first try at each bug on each day. More tries on the same day don't count.
 FIRST_TRIES = f"""
-    SELECT DISTINCT ON (bug_id, {DAY_TRIED}) bug_id, good FROM solves
+    SELECT DISTINCT ON (bug_id, {DAY_TRIED}) bug_id, {DAY_TRIED}, good FROM solves
     ORDER BY bug_id, {DAY_TRIED}, tried_at, id
 """
 
 
 def next_bug(db):
     """Return the bug that cost me the most, out of the ones I still have to do today."""
+    today = db.execute(f"SELECT {TODAY}").fetchone()[0]
+    progress = all_progress(db)
     for bug in db.execute(
         f"""
         SELECT id, kind, position, ply, end_time, pgn
@@ -32,8 +35,7 @@ def next_bug(db):
         """
     ):
         id, kind, position, ply, played_on, pgn = bug
-        solved = times_solved(db, id)
-        if solved < rules.TIMES_TO_FIX:
+        if progress[id].is_due(today):
             their_move, my_move = moves_around(pgn, ply)
             return {
                 "id": id,
@@ -42,8 +44,9 @@ def next_bug(db):
                 "played_on": played_on,
                 "their_move": their_move,
                 "my_move": my_move,
-                "times_solved": solved,
+                "times_solved": progress[id].times_solved,
                 "times_to_fix": rules.TIMES_TO_FIX,
+                "is_check": progress[id].needs_check(today),
                 "can_show_me": can_show_me(db, id),
             }
     return None
@@ -57,26 +60,18 @@ def moves_around(pgn, ply):
     return their_move, moves[ply - 1]
 
 
-def times_solved(db, bug_id):
-    """Count the days I got it right on my first try."""
-    return db.execute(
-        f"SELECT count(*) FROM ({FIRST_TRIES}) AS first_tries WHERE good AND bug_id = %s",
-        [bug_id],
-    ).fetchone()[0]
+def all_progress(db):
+    """Say how far I am with every bug. One I never tried is still at the start."""
+    first_tries = defaultdict(list)
+    for bug_id, day, good in db.execute(FIRST_TRIES):
+        first_tries[bug_id].append((day, good))
+    found = {bug_id: rules.follow(days) for bug_id, days in first_tries.items()}
+    return defaultdict(rules.Progress, found)
 
 
 def count_fixed(db):
-    """Count the bugs I got right on enough days."""
-    return db.execute(
-        f"""
-        SELECT count(*) FROM (
-            SELECT bug_id FROM ({FIRST_TRIES}) AS first_tries
-            WHERE good
-            GROUP BY bug_id HAVING count(*) >= %s
-        ) AS fixed
-        """,
-        [rules.TIMES_TO_FIX],
-    ).fetchone()[0]
+    """Count the bugs that are fixed. One that failed its check doesn't count anymore."""
+    return sum(progress.fixed_on is not None for progress in all_progress(db).values())
 
 
 def try_move(db, bug_id, move):
@@ -96,7 +91,7 @@ def try_move(db, bug_id, move):
         # Only shown once I got it right, so a wrong try never gives the answer away.
         "good_moves": good_moves if good else None,
         "why": reasons(db, bug_id) if good else None,
-        "times_solved": times_solved(db, bug_id),
+        "times_solved": all_progress(db)[bug_id].times_solved,
         "can_show_me": can_show_me(db, bug_id),
     }
 

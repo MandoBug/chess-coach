@@ -9,6 +9,8 @@ export interface Bug {
   my_move: string
   times_solved: number
   times_to_fix: number
+  /** I fixed this one a while ago. Did it stick? */
+  is_check: boolean
   can_show_me: boolean
 }
 

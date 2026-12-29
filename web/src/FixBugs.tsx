@@ -4,19 +4,20 @@ import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
 import { makeCards } from './cards'
 import { positionAfter, whoseTurn } from './explore'
-import type { Look } from './looks'
+import type { Look, LookWords } from './looks'
 import { type Step, whatToSay } from './messages'
 import { Page } from './Page'
 
 interface Props {
   open: boolean
   look: Look
-  onFixed: () => void
+  /** Ask the server again how many bugs are fixed, so the picture can change. */
+  countFixed: () => void
 }
 
 /** One bug at a time: what should I have played? */
-export function FixBugs({ open, look, onFixed }: Props) {
-  const { Progress, progressWords } = look
+export function FixBugs({ open, look, countFixed }: Props) {
+  const { Progress, words } = look
   const [next, setNext] = useState<NextBug | null>(null)
   const [step, setStep] = useState<Step>({ name: 'loading' })
   const [resets, setResets] = useState(0)
@@ -59,16 +60,17 @@ export function FixBugs({ open, look, onFixed }: Props) {
         const answer = await tryMove(bug, move)
         if (answer.good) {
           setStep({ name: 'solved', move, answer })
-          if (answer.times_solved === bug.times_to_fix) onFixed()
         } else {
           setResets((count) => count + 1)
-          setStep({ name: 'wrong', canShowMe: answer.can_show_me })
+          setNext((next) => next && { ...next, bug: { ...bug, times_solved: answer.times_solved } })
+          setStep({ name: 'wrong', answer })
         }
+        if (answer.times_solved !== bug.times_solved) countFixed()
       } catch {
         setStep({ name: 'no server' })
       }
     },
-    [bug, step, onFixed],
+    [bug, step, countFixed],
   )
 
   const lookAtAnswer = async () => {
@@ -83,25 +85,27 @@ export function FixBugs({ open, look, onFixed }: Props) {
 
   const explore = (moves: string[] = []) => setStep({ name: 'exploring', moves })
 
-  const { title, detail } = whatToSay(step, bug)
+  const { title, detail } = whatToSay(step, bug, words)
   const moves = movesPlayed(step)
   const done = step.name === 'solved' || step.name === 'shown'
   const cards = bug ? cardsFor(bug, step) : []
   const showCard = (at: number) =>
     at < cards.length ? setStep({ name: 'cards', cards, at }) : explore()
   const solved = step.name === 'solved' ? step.answer.times_solved : (bug?.times_solved ?? 0)
-  const justFixed = step.name === 'solved' && solved === bug?.times_to_fix
+  const canShowMe =
+    (step.name === 'my turn' && step.canShowMe) ||
+    (step.name === 'wrong' && step.answer.can_show_me)
 
   return (
     <Page
       title={title}
-      detail={justFixed ? `${detail} ${progressWords(solved, solved)}.` : detail}
+      detail={detail}
       actions={
         <>
           {bug && step.name !== 'exploring' && step.name !== 'cards' && (
             <div className="progress">
               <Progress solved={solved} total={bug.times_to_fix} />
-              {!done && <span>{progressWords(solved, bug.times_to_fix)}</span>}
+              {!done && <span>{howFar(bug, words)}</span>}
             </div>
           )}
           {done && (
@@ -134,9 +138,7 @@ export function FixBugs({ open, look, onFixed }: Props) {
               <button onClick={loadNextBug}>Next bug</button>
             </div>
           )}
-          {(step.name === 'my turn' || step.name === 'wrong') && step.canShowMe && (
-            <button onClick={lookAtAnswer}>Show me</button>
-          )}
+          {canShowMe && <button onClick={lookAtAnswer}>Show me</button>}
           {step.name === 'no server' && <button onClick={loadNextBug}>Try again</button>}
         </>
       }
@@ -157,6 +159,11 @@ export function FixBugs({ open, look, onFixed }: Props) {
       )}
     </Page>
   )
+}
+
+function howFar(bug: Bug, words: LookWords) {
+  const left = bug.times_to_fix - bug.times_solved
+  return left === 0 ? words.check : words.daysLeft(left === 1 ? '1 day' : `${left} days`)
 }
 
 /** Every move on the board since the bug started. */
