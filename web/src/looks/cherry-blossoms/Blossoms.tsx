@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react'
 
+import { inTens } from '../inTens'
 import branchPhone from './branch-phone.webp'
 import branch from './branch.webp'
-import caterpillar from './caterpillar.webp'
+import { Butterfly } from './Butterfly'
 import nightPhone from './night-phone.webp'
 import night from './night.webp'
+import { Twig } from './Twig'
 
 // Where each petal starts, in percent of the screen from the left and the top.
 // Then how big it is in pixels, and how many seconds it takes to fall.
@@ -23,14 +25,35 @@ const PETALS = [
   [33, 58, 16, 19],
 ]
 
-export function Blossoms() {
+// Where the butterflies fly, in percent of the picture: from the left and from the top.
+// Then the color of the high wings and the low wings. None of them is pink, so they stand out.
+const BUTTERFLIES: [number, number, string, string][] = [
+  [76, 10, '#6fc3ff', '#3f86e0'],
+  [90, 36, '#ffc85c', '#f09a3e'],
+  [58, 28, '#a5d65a', '#6fa832'],
+  [86, -2, '#d9b8ff', '#a07be8'],
+]
+
+/** Every bug I fix opens a flower. After 10, the caterpillar turns into a butterfly and stays. */
+export function Blossoms({ fixed }: { fixed: number }) {
+  const { done, now } = inTens(fixed)
+  const butterflies = now === 10 ? done + 1 : done
+
   return (
     <div className="blossoms" aria-hidden="true">
       <Scene className="night" wide={night} phone={nightPhone} />
       <div className="branch">
         <Scene wide={branch} phone={branchPhone} />
-        <img className="caterpillar" src={caterpillar} alt="" />
+        <Twig flowers={now} />
       </div>
+      {BUTTERFLIES.slice(0, butterflies).map(([left, top, high, low], i) => (
+        <Butterfly
+          key={i}
+          high={high}
+          low={low}
+          style={{ left: `${left}%`, top: `${top}%`, animationDelay: `0s, ${i * -4.1}s` }}
+        />
+      ))}
       {PETALS.map((petal, i) => (
         <i key={i} className="petal" style={fall(petal, i)} />
       ))}

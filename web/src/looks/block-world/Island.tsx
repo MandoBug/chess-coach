@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 
+import { inTens } from '../inTens'
 import island from './island.webp'
 import ladybug from './ladybug.webp'
 import rock from './rock.webp'
@@ -41,13 +42,9 @@ const ROCKS = [
   [-8, 4],
 ]
 
-/** With the 10th ring, a tower is a finished rook. */
-const RINGS = 10
-
-/** Every bug I fix is a ring on the tower. The ring after a finished tower starts a new one. */
+/** Every bug I fix is a ring on the tower. With the 10th ring, it is a finished rook. */
 export function Island({ fixed }: { fixed: number }) {
-  const finished = Math.max(0, Math.ceil(fixed / RINGS) - 1)
-  const rings = fixed - finished * RINGS
+  const { done: finished, now: rings } = inTens(fixed)
 
   return (
     <div className="island-space" aria-hidden="true">
