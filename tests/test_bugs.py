@@ -46,8 +46,15 @@ def next_bug(page):
     return page.get("/bugs/next").json()["bug"]
 
 
-def a_day_passes(db):
-    db.execute("UPDATE solves SET tried_at = tried_at - interval '1 day'")
+def a_day_passes(db, days=1):
+    db.execute("UPDATE solves SET tried_at = tried_at - %s * interval '1 day'", [days])
+
+
+def fix(page, db, bug):
+    """Get it right on 3 days in a row. The last one was today."""
+    for day in range(3):
+        a_day_passes(db)
+        try_move(page, bug, "d8h4")
 
 
 def test_gives_me_the_bug_that_cost_the_most(page, db):
@@ -122,6 +129,50 @@ def test_a_bug_counts_as_fixed_after_3_good_days(page, db):
         try_move(page, fixed, "d8h4")
         try_move(page, almost, "d8h4" if day < 2 else "a7a6")
         a_day_passes(db)
+    assert page.get("/bugs/fixed").json() == {"count": 1}
+
+
+def test_a_fixed_bug_comes_back_for_a_check_after_a_week(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    fix(page, db, bug)
+    a_day_passes(db, days=6)
+    assert next_bug(page) is None
+
+    a_day_passes(db)
+    check = next_bug(page)
+    assert (check["id"], check["is_check"], check["times_solved"]) == (bug, True, 3)
+
+    # Being a month late costs nothing.
+    a_day_passes(db, days=30)
+    assert next_bug(page)["is_check"]
+    assert page.get("/bugs/fixed").json() == {"count": 1}
+
+
+def test_passing_the_check_fixes_it_for_good(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    fix(page, db, bug)
+    a_day_passes(db, days=7)
+    assert try_move(page, bug, "d8h4").json()["times_solved"] == 3
+
+    a_day_passes(db, days=100)
+    assert next_bug(page) is None
+    assert page.get("/bugs/fixed").json() == {"count": 1}
+
+
+def test_a_wrong_first_try_on_the_check_opens_the_bug_again(page, db):
+    bug = add_bug(db, 1, chance_lost=49)
+    fix(page, db, bug)
+    a_day_passes(db, days=7)
+    assert try_move(page, bug, "a7a6").json()["times_solved"] == 0
+    assert page.get("/bugs/fixed").json() == {"count": 0}
+
+    # Getting it right after that is not a first try, so I start over tomorrow.
+    assert try_move(page, bug, "d8h4").json()["times_solved"] == 0
+    a_day_passes(db)
+    again = next_bug(page)
+    assert (again["is_check"], again["times_solved"]) == (False, 0)
+
+    fix(page, db, bug)
     assert page.get("/bugs/fixed").json() == {"count": 1}
 
 

@@ -48,7 +48,7 @@ export function App() {
       {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
       {PAGES.map((page) => (
         <section key={page.address} className={`content ${phase}`} hidden={page !== shown}>
-          <page.Content open={page === here} look={look} onFixed={countFixed} />
+          <page.Content open={page === here} look={look} countFixed={countFixed} />
         </section>
       ))}
     </main>

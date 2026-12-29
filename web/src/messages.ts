@@ -3,13 +3,14 @@
 import type { Answer, Bug, Reasons } from './api'
 import { type Card, cardInWords } from './cards'
 import { gameInWords, positionAfter, whoseTurn } from './explore'
+import type { LookWords } from './looks'
 import { dayInWords, moveInWords, myMoveInWords, theirMoveInWords } from './words'
 
 export type Step =
   | { name: 'loading' }
   | { name: 'my turn'; canShowMe: boolean }
   | { name: 'checking' }
-  | { name: 'wrong'; canShowMe: boolean }
+  | { name: 'wrong'; answer: Answer }
   | { name: 'solved'; move: string; answer: Answer }
   | { name: 'shown'; goodMoves: string[]; why: Reasons }
   | { name: 'cards'; cards: Card[]; at: number }
@@ -17,7 +18,12 @@ export type Step =
   | { name: 'nothing to fix'; processing: number }
   | { name: 'no server' }
 
-export function whatToSay(step: Step, bug: Bug | null): { title: string; detail: string } {
+interface Message {
+  title: string
+  detail: string
+}
+
+export function whatToSay(step: Step, bug: Bug | null, words: LookWords): Message {
   if (step.name === 'loading') return { title: 'Getting your next bug.', detail: '' }
   if (step.name === 'nothing to fix') return nothingToFix(step.processing)
   if (step.name === 'no server' || !bug) {
@@ -32,14 +38,9 @@ export function whatToSay(step: Step, bug: Bug | null): { title: string; detail:
         detail: whatHappened(bug),
       }
     case 'wrong':
-      return {
-        title: 'Not that one. Try again.',
-        detail: step.canShowMe
-          ? 'Keep going, or look at the answer and get it tomorrow.'
-          : 'What can you check, capture or threaten?',
-      }
+      return { title: 'Not that one. Try again.', detail: afterWrong(bug, step.answer, words) }
     case 'solved':
-      return solved(bug, step.answer)
+      return solved(bug, step.answer, words)
     case 'shown':
       return {
         title: `The best move was ${moveInWords(bug.position, step.goodMoves[0])}.`,
@@ -55,28 +56,41 @@ export function whatToSay(step: Step, bug: Bug | null): { title: string; detail:
   }
 }
 
+/** Did this try just open a fixed bug again? */
+const failedCheck = (bug: Bug, answer: Answer) =>
+  bug.is_check && answer.times_solved < bug.times_to_fix
+
 function whatHappened(bug: Bug) {
+  if (bug.is_check) return 'You fixed this one before. Still see it?'
   const played = `On ${dayInWords(bug.played_on)}, ${myMoveInWords(bug.position, bug.my_move)}.`
   return bug.kind === 'missed checkmate'
     ? `${played} You had a quick checkmate instead.`
     : `${played} There was a much better move.`
 }
 
-function solved(bug: Bug, answer: Answer) {
+function afterWrong(bug: Bug, answer: Answer, words: LookWords) {
+  if (answer.can_show_me) return 'Keep going, or look at the answer and get it tomorrow.'
+  if (failedCheck(bug, answer)) return words.lost
+  return 'What can you check, capture or threaten?'
+}
+
+function solved(bug: Bug, answer: Answer, words: LookWords) {
   const best = answer.good_moves![0]
   return {
     title: answer.best
       ? 'That’s the best move.'
       : `Good move. Even better was ${moveInWords(bug.position, best)}.`,
-    detail: whatNow(bug, answer),
+    detail: whatNow(bug, answer, words),
   }
 }
 
-function whatNow(bug: Bug, answer: Answer) {
-  if (answer.times_solved === bug.times_solved) {
+function whatNow(bug: Bug, answer: Answer, words: LookWords) {
+  const fixed = answer.times_solved === bug.times_to_fix
+  if (bug.is_check && fixed) return 'You still have it, so this one is fixed for good.'
+  if (answer.times_solved <= bug.times_solved) {
     return 'It wasn’t your first try, so it comes back tomorrow.'
   }
-  if (answer.times_solved === bug.times_to_fix) return 'You fixed this bug.'
+  if (fixed) return `You fixed this bug. ${words.fixed}`
   return `First try, so that’s ${answer.times_solved} of ${bug.times_to_fix} days.`
 }
 

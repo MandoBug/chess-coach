@@ -7,6 +7,17 @@ import type { PageChange } from '../usePageChange'
 import { blockWorld } from './block-world'
 import { cherryBlossoms } from './cherry-blossoms'
 
+export interface LookWords {
+  /** Next to the progress, like "2 days to a new ring". */
+  daysLeft: (days: string) => string
+  /** What I get for a fixed bug. */
+  fixed: string
+  /** A week later, when the bug comes back to see if it stuck. */
+  check: string
+  /** What happens when it didn't. */
+  lost: string
+}
+
 export interface Look {
   /** What I see between the arrows. */
   name: string
@@ -18,8 +29,8 @@ export interface Look {
   Picture: ComponentType<{ fixed: number }>
   /** Draws how close a bug is to being fixed. */
   Progress: ComponentType<{ solved: number; total: number }>
-  /** The words next to it. */
-  progressWords: (solved: number, total: number) => string
+  /** The words that go with it. */
+  words: LookWords
   /** How long a page change takes. style.css says what .leaving and .arriving look like. */
   pageChange: PageChange
 }

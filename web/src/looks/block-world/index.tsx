@@ -14,9 +14,10 @@ export const blockWorld: Look = {
   Picture: Island,
   Progress: Blocks,
   pageChange: { leave: 180, arrive: 320 },
-  progressWords: (solved, total) => {
-    const left = total - solved
-    if (left === 0) return 'A new ring for your tower'
-    return `${left} ${left === 1 ? 'day' : 'days'} to a new ring`
+  words: {
+    daysLeft: (days) => `${days} to a new ring`,
+    fixed: 'A new ring for your tower.',
+    check: 'Find it, keep your ring',
+    lost: 'That ring came loose. Fix this bug again to put it back.',
   },
 }

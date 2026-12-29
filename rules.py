@@ -1,6 +1,8 @@
 """What counts as a bug, and what counts as fixing it."""
 
 import math
+from dataclasses import dataclass
+from datetime import date, timedelta
 
 from chess.engine import Mate
 
@@ -10,6 +12,9 @@ BIG_DROP = 10
 
 # A bug is fixed after I get it right on my first try this many times, on different days.
 TIMES_TO_FIX = 3
+
+# This long after I fix a bug, it comes back once to see if it stuck. Being late is fine.
+CHECK_AFTER = timedelta(days=7)
 
 # After this many wrong tries in a day, I can look at the answer.
 STRIKES = 3
@@ -47,3 +52,37 @@ def is_good(score, best):
     if best >= QUICK_MATE:
         return score >= QUICK_MATE
     return chance(best) - chance(score) < BIG_DROP
+
+
+@dataclass
+class Progress:
+    """How far I am with one bug."""
+
+    times_solved: int = 0
+    fixed_on: date | None = None
+    passed_check: bool = False
+
+    def is_due(self, today):
+        """Do I still have to work on this one?"""
+        return self.fixed_on is None or self.needs_check(today)
+
+    def needs_check(self, today):
+        if self.fixed_on is None or self.passed_check:
+            return False
+        return today >= self.fixed_on + CHECK_AFTER
+
+
+def follow(first_tries):
+    """Go through my first try of each day, oldest first, and see how far I got."""
+    progress = Progress()
+    for day, good in first_tries:
+        if progress.needs_check(day):
+            if good:
+                progress.passed_check = True
+            else:
+                progress = Progress()  # It didn't stick, so the bug opens again.
+        elif good and progress.fixed_on is None:
+            progress.times_solved += 1
+            if progress.times_solved == TIMES_TO_FIX:
+                progress.fixed_on = day
+    return progress
