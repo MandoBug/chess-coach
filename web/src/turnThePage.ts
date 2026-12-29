@@ -15,6 +15,22 @@ export function turnThePage(direction: Direction, change: () => void) {
   })
   // A second click ends this turn early. That is fine.
   turn.ready.catch(() => {})
+  keepClicksWorking(turn)
+}
+
+/**
+ * During a turn, the browser gives every click to the page itself and not to the button under it.
+ * So end the turn early, and then press what I clicked on.
+ */
+function keepClicksWorking(turn: ViewTransition) {
+  const onClick = ({ target, clientX, clientY }: MouseEvent) => {
+    if (target !== document.documentElement) return
+    turn.skipTransition()
+    const under = document.elementFromPoint(clientX, clientY)
+    under?.closest<HTMLElement>('button, a')?.click()
+  }
+  document.addEventListener('click', onClick)
+  void turn.finished.finally(() => document.removeEventListener('click', onClick))
 }
 
 /** Wait for the pictures and letters on the page, so nothing pops in halfway. */
