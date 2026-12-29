@@ -72,6 +72,38 @@ export interface Stats {
   games: RatedGame[]
 }
 
+/** A puzzle from Lichess. It starts with their move, and then I have to answer. */
+export interface Puzzle {
+  id: string
+  /** Right before their move. */
+  position: string
+  their_move: string
+  moves_to_find: number
+  /** I missed this one a few days ago. */
+  seen_before: boolean
+  level: number
+}
+
+export interface PuzzleAnswer {
+  good: boolean
+  done: boolean
+  /** What they play next, if there is more to find. */
+  reply: string | null
+  /** What kind of puzzle it was, like "fork". Null until I'm done. */
+  themes: string[] | null
+  first_try: boolean | null
+  level: number
+}
+
+export const getNextPuzzle = () => ask<{ puzzle: Puzzle | null }>('/puzzles/next')
+
+/** Send all my moves so far. The last one is new. */
+export const tryPuzzle = (puzzle: Puzzle, moves: string[]) =>
+  ask<PuzzleAnswer>(`/puzzles/${puzzle.id}/moves`, { moves })
+
+export const showPuzzle = (puzzle: Puzzle) =>
+  ask<{ moves: string[]; themes: string[] }>(`/puzzles/${puzzle.id}/show-me`, {})
+
 export const getStats = () => ask<Stats>('/stats')
 
 export const getInsights = () => ask<Insights>('/insights')

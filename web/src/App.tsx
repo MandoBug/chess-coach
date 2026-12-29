@@ -5,13 +5,15 @@ import { FixBugs } from './FixBugs'
 import { LookWheel } from './LookWheel'
 import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
+import { Puzzles } from './Puzzles'
 import { useAnswer } from './useAnswer'
 import { useLook } from './useLook'
 import { usePageChange } from './usePageChange'
 
 const PAGES = [
-  { address: '#', name: 'Fix bugs', Content: FixBugs },
-  { address: '#games', name: 'My games', Content: MyGames },
+  { address: '#', name: 'Bugs', Content: FixBugs },
+  { address: '#puzzles', name: 'Puzzles', Content: Puzzles },
+  { address: '#games', name: 'Games', Content: MyGames },
   { address: '#stats', name: 'Stats', Content: MyStats },
 ]
 

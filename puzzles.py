@@ -15,6 +15,8 @@ from player import WHO_WE_ARE
 # Over 6 million puzzles in one file. They are free to use (CC0).
 ALL_PUZZLES = "https://database.lichess.org/lichess_db_puzzle.csv.zst"
 
+ONE_MB = 1024 * 1024
+
 # Each level is 100 rating points. I start near the bottom, so this leaves room to grow.
 LEVELS = range(400, 1600, 100)
 PER_LEVEL = 2000
@@ -52,8 +54,11 @@ def download(file):
         "GET", ALL_PUZZLES, headers={"User-Agent": WHO_WE_ARE}, timeout=60
     ) as answer:
         answer.raise_for_status()
-        for piece in answer.iter_bytes():
+        size = int(answer.headers.get("Content-Length", 0))
+        for number, piece in enumerate(answer.iter_bytes(ONE_MB), start=1):
             file.write(piece)
+            if number % 25 == 0:
+                print(f"downloaded {number} of {size // ONE_MB} MB")
     file.seek(0)
 
 

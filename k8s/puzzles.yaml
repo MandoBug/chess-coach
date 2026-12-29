@@ -11,7 +11,8 @@ spec:
     spec:
       # If it fails, try one more time.
       backoffLimit: 1
-      activeDeadlineSeconds: 3600
+      # It's a big file, so give a slow download 3 hours.
+      activeDeadlineSeconds: 10800
       template:
         spec:
           restartPolicy: Never

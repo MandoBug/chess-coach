@@ -9,6 +9,13 @@ export default defineConfig({
   // Let the tests read the styles too. Without this they are empty.
   test: { css: true },
   server: {
-    proxy: { '/bugs': api, '/insights': api, '/stats': api, '/look': api, '/health': api },
+    proxy: {
+      '/bugs': api,
+      '/puzzles': api,
+      '/insights': api,
+      '/stats': api,
+      '/look': api,
+      '/health': api,
+    },
   },
 })
