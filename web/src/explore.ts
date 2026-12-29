@@ -1,6 +1,6 @@
 // Playing on from a bug, moving both sides. None of this goes to the server.
 
-import { Chess, type Color } from 'chess.js'
+import { Chess, type Color, type Square } from 'chess.js'
 
 /** Where the pieces are after some moves, like ["f3h2", "f1e2"]. */
 export function positionAfter(position: string, moves: string[]): string {
@@ -10,6 +10,9 @@ export function positionAfter(position: string, moves: string[]): string {
   }
   return game.fen()
 }
+
+export const hasPiece = (position: string, square: string) =>
+  new Chess(position).get(square as Square) !== undefined
 
 export const whoseTurn = (position: string): Color => new Chess(position).turn()
 

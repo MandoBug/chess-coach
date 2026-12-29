@@ -17,11 +17,27 @@ interface Props {
   canMove: boolean
   /** Goes up by one to put the pieces back after a wrong move. */
   resets: number
-  onMove: (move: string) => void
+  onMove?: (move: string) => void
+  /** For when I tap pieces and don't move them. */
+  onTap?: (square: string) => void
+  /** Squares that stand out, and how, like { e5: 'found' }. The styles are in layout.css. */
+  marks?: Record<string, string>
 }
 
+const NO_MARKS = {}
+
 /** The board only shows what I want to do. It never decides if a move was right. */
-export function Board({ position, mySide, lastMove, arrows = [], canMove, resets, onMove }: Props) {
+export function Board({
+  position,
+  mySide,
+  lastMove,
+  arrows = [],
+  canMove,
+  resets,
+  onMove,
+  onTap,
+  marks = NO_MARKS,
+}: Props) {
   const element = useRef<HTMLDivElement>(null)
   const board = useRef<Api>(null)
 
@@ -55,10 +71,19 @@ export function Board({ position, mySide, lastMove, arrows = [], canMove, resets
         free: false,
         color: canMove ? COLORS[new Chess(position).turn()] : undefined,
         dests: possibleMoves(position),
-        events: { after: (from, to) => onMove(withPromotion(position, from, to)) },
+        events: { after: (from, to) => onMove?.(withPromotion(position, from, to)) },
       },
     })
   }, [position, canMove, onMove, resets])
+
+  useEffect(() => {
+    board.current?.set({ events: { select: onTap } })
+  }, [onTap])
+
+  useEffect(() => {
+    const custom = new Map(Object.entries(marks)) as Map<Key, string>
+    board.current?.set({ highlight: { custom } })
+  }, [marks, position])
 
   // As one string, so the same arrows don't get drawn again each time the page changes.
   const pointing = arrows.join(' ')

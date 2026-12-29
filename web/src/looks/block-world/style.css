@@ -55,8 +55,8 @@
   initial-value: 1;
 }
 
-.block-world .leaving > *,
-.block-world .arriving > * {
+.block-world .leaving :is(.words, .board-space, .actions),
+.block-world .arriving :is(.words, .board-space, .actions) {
   --block: 40px;
   --wall: calc(var(--built) * (100% + 5 * var(--block)));
 
@@ -82,11 +82,11 @@
     calc(5 * var(--block)) max(0px, round(down, var(--wall) - 3 * var(--block), var(--block)));
 }
 
-.block-world .leaving > * {
+.block-world .leaving :is(.words, .board-space, .actions) {
   animation: build 180ms ease-in reverse both;
 }
 
-.block-world .arriving > * {
+.block-world .arriving :is(.words, .board-space, .actions) {
   animation: build 320ms ease-out both;
 }
 
@@ -299,8 +299,8 @@
     animation: none;
   }
 
-  .block-world .leaving > *,
-  .block-world .arriving > * {
+  .block-world .leaving :is(.words, .board-space, .actions),
+  .block-world .arriving :is(.words, .board-space, .actions) {
     mask: none;
     animation: none;
   }
