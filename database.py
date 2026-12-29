@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS shown (
     shown_at        timestamptz NOT NULL DEFAULT now()
 );
 
+-- Puzzles from Lichess. They are not in the backup, because Lichess can send them again.
+CREATE TABLE IF NOT EXISTS puzzles (
+    id              text PRIMARY KEY,    -- the name Lichess gave it
+    position        text NOT NULL,       -- right before their move that starts the puzzle
+    moves           text[] NOT NULL,     -- their move first, then mine, then theirs
+    rating          integer NOT NULL,
+    themes          text[] NOT NULL      -- like fork, or mateIn2
+);
+
 -- What I picked in the app. One row for each thing I can pick.
 CREATE TABLE IF NOT EXISTS settings (
     name            text PRIMARY KEY,

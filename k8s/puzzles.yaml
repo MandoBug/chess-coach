@@ -1,0 +1,33 @@
+# Fills the app with puzzles from Lichess, then checks once a month that they are still there.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: puzzles
+spec:
+  schedule: "30 4 1 * *"
+  # Never run two at once.
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      # If it fails, try one more time.
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: puzzles
+              image: chess-coach
+              command: [python, puzzles.py]
+              env:
+                - name: POSTGRES_HOST
+                  value: postgres
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: passwords
+                      key: POSTGRES_PASSWORD
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: 256Mi

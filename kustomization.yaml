@@ -10,9 +10,10 @@ resources:
   - k8s/api.yaml
   - k8s/getter.yaml
   - k8s/checker.yaml
+  - k8s/puzzles.yaml
 
 # Raise this number when the code changes. GitHub builds the image with it.
 images:
   - name: chess-coach
     newName: ghcr.io/mandobug/chess-coach
-    newTag: "18"
+    newTag: "19"
