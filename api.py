@@ -26,7 +26,9 @@ def open_database():
         yield db
 
 
-Database = Annotated[psycopg.Connection, Depends(open_database)]
+# "function" means it saves before the page gets its answer. The normal way is after,
+# and then the page could ask again too fast and still get the old numbers.
+Database = Annotated[psycopg.Connection, Depends(open_database, scope="function")]
 
 
 class Try(BaseModel):
