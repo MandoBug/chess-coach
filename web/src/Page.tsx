@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
 /** More letters than this get a little smaller, so they still fit on a phone. */
-const ROOM_FOR_WORDS = 105
+const LONG = 105
+const VERY_LONG = 145
 
 interface Props {
   title: string
@@ -17,7 +18,7 @@ export function Page({ title, detail, children, actions }: Props) {
     <>
       <div className="words" aria-live="polite">
         <h1>{title}</h1>
-        <p className={detail.length > ROOM_FOR_WORDS ? 'long' : ''}>{detail}</p>
+        <p className={sizeFor(detail)}>{detail}</p>
       </div>
 
       {children && <div className="board-space">{children}</div>}
@@ -25,4 +26,9 @@ export function Page({ title, detail, children, actions }: Props) {
       <div className="actions">{actions}</div>
     </>
   )
+}
+
+function sizeFor({ length }: string) {
+  if (length > VERY_LONG) return 'very long'
+  return length > LONG ? 'long' : ''
 }

@@ -9,11 +9,11 @@ function after(games: number, atTheEnd = games): Insights {
     lost: 2,
     lost_on_time: 1,
     games_for_clock: 10,
-    games_for_bugs: 50,
+    games_for_mistakes: 50,
     parts: [
-      { name: 'start', first_move: 1, games, bugs: 1, seconds: 100 },
-      { name: 'middle', first_move: 11, games, bugs: 20, seconds: 300 },
-      { name: 'end', first_move: 26, games: atTheEnd, bugs: 5, seconds: 400 },
+      { name: 'start', first_move: 1, games, mistakes: 1, seconds: 100 },
+      { name: 'middle', first_move: 11, games, mistakes: 20, seconds: 300 },
+      { name: 'end', first_move: 26, games: atTheEnd, mistakes: 5, seconds: 400 },
     ],
   }
 }
@@ -28,15 +28,15 @@ test('makes no claim before there are enough games', () => {
   expect(say(after(9))).toContain('Not enough games yet.')
 })
 
-test('trusts my clock before it trusts my bugs', () => {
+test('trusts my clock before it trusts my mistakes', () => {
   expect(say(after(10))).toContain('The end takes the most time.')
-  expect(say(after(49))).not.toContain('Most bugs')
-  expect(say(after(50))).toContain('Most bugs per game: the middle.')
+  expect(say(after(49))).not.toContain('Most mistakes')
+  expect(say(after(50))).toContain('Most mistakes per game: the middle.')
 })
 
 test('leaves out a part that too few games got to', () => {
   expect(say(after(60, 9))).toContain('The middle takes the most time.')
-  expect(say({ ...after(60, 9) })).toContain('Most bugs per game: the middle.')
+  expect(say({ ...after(60, 9) })).toContain('Most mistakes per game: the middle.')
 })
 
 test('says how I lost', () => {

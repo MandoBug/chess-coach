@@ -18,7 +18,12 @@ STOCKFISH = os.environ.get("STOCKFISH", "/usr/games/stockfish")
 
 # How far ahead Stockfish looks. Higher is slower and a little smarter.
 DEPTH = chess.engine.Limit(depth=16)
-NAP = 30
+
+# How many of the moves it expects next are worth keeping.
+LINE = 8
+
+# Short, because after a game I'm waiting for my review.
+NAP = 5
 
 
 def main():
@@ -27,8 +32,12 @@ def main():
     with chess.engine.SimpleEngine.popen_uci(STOCKFISH) as stockfish:
         try:
             while True:
-                # New games come first. Looking further into old bugs can wait.
-                if not check_next_game(stockfish) and not look_into_next_bug(stockfish):
+                # New games come first. The rest can wait.
+                if not (
+                    check_next_game(stockfish)
+                    or look_into_next_bug(stockfish)
+                    or go_back_to_an_old_game(stockfish)
+                ):
                     time.sleep(NAP)
         except KeyboardInterrupt:
             print("stopping")
@@ -90,6 +99,7 @@ class Turn:
     board: chess.Board
     before: chess.engine.Score
     after: chess.engine.Score
+    next_moves: list[str]
     seconds_left: float | None
 
 
@@ -103,7 +113,8 @@ def go_through(stockfish, pgn):
     for node in game.mainline():
         before, player, was = score, board.turn, board.copy(stack=False)
         move = board.san_and_push(node.move)
-        score = stockfish.analyse(board, DEPTH)["score"]
+        found = stockfish.analyse(board, DEPTH)
+        score = found["score"]
         turns.append(
             Turn(
                 ply=node.ply(),
@@ -112,10 +123,16 @@ def go_through(stockfish, pgn):
                 board=was,
                 before=before.pov(player),
                 after=score.pov(player),
+                next_moves=in_letters(found),
                 seconds_left=node.clock(),
             )
         )
     return turns
+
+
+def in_letters(found):
+    """Return the next few moves Stockfish expects, like ["e7e5"]. Empty if the game is over."""
+    return [move.uci() for move in found.get("pv", [])[:LINE]]
 
 
 def find_good_moves(stockfish, turn):
@@ -131,16 +148,8 @@ def find_good_moves(stockfish, turn):
 
 def save(db, url, turns, bugs, good_moves):
     """Save everything about one game at once, so it is never half done."""
+    save_moves(db, url, turns)
     for turn in turns:
-        after = turn.after if turn.white else -turn.after
-        db.execute(
-            """
-            INSERT INTO moves (game_url, ply, move, score, mate, seconds_left)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            ON CONFLICT DO NOTHING
-            """,
-            [url, turn.ply, turn.move, after.score(), after.mate(), turn.seconds_left],
-        )
         if turn.ply in bugs:
             db.execute(
                 """
@@ -158,6 +167,55 @@ def save(db, url, turns, bugs, good_moves):
                 ],
             )
     db.execute("UPDATE games SET status = 'done' WHERE url = %s", [url])
+
+
+def save_moves(db, url, turns):
+    """Save every move. A game that was here before gets the newer numbers."""
+    for turn in turns:
+        after = turn.after if turn.white else -turn.after
+        db.execute(
+            """
+            INSERT INTO moves (game_url, ply, move, score, mate, seconds_left, next_moves)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (game_url, ply) DO UPDATE
+            SET score = excluded.score, mate = excluded.mate, next_moves = excluded.next_moves
+            """,
+            [
+                url,
+                turn.ply,
+                turn.move,
+                after.score(),
+                after.mate(),
+                turn.seconds_left,
+                turn.next_moves,
+            ],
+        )
+
+
+def go_back_to_an_old_game(stockfish):
+    """Fill in what the review needs for a game from before December 29. Its bugs stay the same.
+
+    Return False if every game already has it.
+    """
+    with database.connect() as db:
+        game = db.execute(
+            """
+            SELECT url, pgn FROM games
+            WHERE status = 'done'
+              AND EXISTS (SELECT FROM moves WHERE game_url = url AND next_moves IS NULL)
+            ORDER BY end_time DESC
+            LIMIT 1
+            """
+        ).fetchone()
+    if game is None:
+        return False
+
+    url, pgn = game
+    turns = go_through(stockfish, pgn)
+    with database.connect() as db:
+        save_moves(db, url, turns)
+    print(f"{url}: went back for the review")
+    return True
 
 
 def look_into_next_bug(stockfish):
@@ -193,7 +251,7 @@ def what_comes_next(stockfish, position, move):
     board.push_uci(move)
     if board.is_game_over():
         return []
-    return [expected.uci() for expected in stockfish.analyse(board, DEPTH)["pv"][:8]]
+    return in_letters(stockfish.analyse(board, DEPTH))
 
 
 def save_lines(db, bug_id, lines):

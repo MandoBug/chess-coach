@@ -11,9 +11,10 @@ def turn(ply, before, after):
     return SimpleNamespace(ply=ply, before=before, after=after)
 
 
-def test_only_my_worst_move_is_a_bug():
-    turns = [turn(1, Cp(200), Cp(0)), turn(3, Cp(500), Cp(-200)), turn(5, Cp(100), Cp(90))]
-    assert rules.find_bugs(turns) == {3: "worst move"}
+def test_only_my_2_worst_moves_are_bugs():
+    turns = [turn(1, Cp(200), Cp(0)), turn(3, Cp(500), Cp(-200)), turn(5, Cp(100), Cp(-300))]
+    assert all(rules.is_mistake(turn) for turn in turns)
+    assert rules.find_bugs(turns) == {3: "worst move", 5: "worst move"}
 
 
 def test_a_good_game_has_no_bugs():

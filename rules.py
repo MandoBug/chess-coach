@@ -6,9 +6,13 @@ from datetime import date, timedelta
 
 from chess.engine import Mate
 
-# My worst move is a bug if my chance of winning dropped by this much, in percent.
-# Any move that loses less than this is good enough to fix one.
+# A move is a mistake if my chance of winning dropped by this much, in percent.
+# Any move that loses less than this is good enough to fix a bug.
 BIG_DROP = 10
+
+# Only my worst mistakes in a game become bugs. Each one takes 3 days to fix,
+# so a really bad game would keep me busy for weeks.
+MOST_BUGS = 2
 
 # A bug is fixed after I get it right on my first try this many times, on different days.
 TIMES_TO_FIX = 3
@@ -37,13 +41,17 @@ def missed_checkmate(turn):
     return turn.before >= QUICK_MATE > turn.after
 
 
+def is_mistake(turn):
+    return chance_lost(turn) >= BIG_DROP
+
+
 def find_bugs(turns):
-    """Pick the bugs out of my turns in one game. Most games have one or none."""
+    """Pick the bugs out of my turns in one game: missed checkmates, and my worst moves."""
     bugs = {turn.ply: "missed checkmate" for turn in turns if missed_checkmate(turn)}
 
-    worst = max(turns, key=chance_lost, default=None)
-    if worst and chance_lost(worst) >= BIG_DROP:
-        bugs.setdefault(worst.ply, "worst move")
+    mistakes = sorted(filter(is_mistake, turns), key=chance_lost, reverse=True)
+    for turn in mistakes[:MOST_BUGS]:
+        bugs.setdefault(turn.ply, "worst move")
     return bugs
 
 

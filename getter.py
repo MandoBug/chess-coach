@@ -1,4 +1,7 @@
-"""Get my new games from Chess.com and save them. Runs once an hour on the server."""
+"""Get my new games from Chess.com and save them.
+
+Runs once an hour on the server, and whenever I open my games in the app.
+"""
 
 import httpx2
 from psycopg.types.json import Jsonb
@@ -10,13 +13,13 @@ MONTHS = f"https://api.chess.com/pub/player/{PLAYER}/games/archives"
 
 
 def main():
-    with (
-        httpx2.Client(headers={"User-Agent": WHO_WE_ARE}, timeout=30) as chess_com,
-        database.connect() as db,
-    ):
+    with open_chess_com() as chess_com, database.connect() as db:
         database.create_tables(db)
-        saved = get_new_games(chess_com, db)
-    print(f"saved {saved} new games")
+        print(f"saved {get_new_games(chess_com, db)} new games")
+
+
+def open_chess_com():
+    return httpx2.Client(headers={"User-Agent": WHO_WE_ARE}, timeout=20)
 
 
 def get_new_games(chess_com, db):

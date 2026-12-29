@@ -25,31 +25,45 @@ def next_bug(db):
     """Return the bug that cost me the most, out of the ones I still have to do today."""
     today = db.execute(f"SELECT {TODAY}").fetchone()[0]
     progress = all_progress(db)
-    for bug in db.execute(
-        f"""
-        SELECT id, kind, position, ply, end_time, pgn
-        FROM bugs JOIN games ON games.url = game_url
-        WHERE id NOT IN (SELECT bug_id FROM solves WHERE good AND {DAY_TRIED} = {TODAY})
-          AND id NOT IN (SELECT bug_id FROM shown WHERE {DAY_SHOWN} = {TODAY})
-        ORDER BY chance_lost DESC, id
-        """
+    done_today = f"""
+        SELECT bug_id FROM solves WHERE good AND {DAY_TRIED} = {TODAY}
+        UNION SELECT bug_id FROM shown WHERE {DAY_SHOWN} = {TODAY}
+    """
+    for (bug_id,) in db.execute(
+        f"SELECT id FROM bugs WHERE id NOT IN ({done_today}) ORDER BY chance_lost DESC, id"
     ):
-        id, kind, position, ply, played_on, pgn = bug
-        if progress[id].is_due(today):
-            their_move, my_move = moves_around(pgn, ply)
-            return {
-                "id": id,
-                "kind": kind,
-                "position": position,
-                "played_on": played_on,
-                "their_move": their_move,
-                "my_move": my_move,
-                "times_solved": progress[id].times_solved,
-                "times_to_fix": rules.TIMES_TO_FIX,
-                "is_check": progress[id].needs_check(today),
-                "can_show_me": can_show_me(db, id),
-            }
+        if progress[bug_id].is_due(today):
+            return one_bug(db, bug_id)
     return None
+
+
+def one_bug(db, bug_id):
+    """Return everything the page needs to show a bug, but never the answer."""
+    bug = db.execute(
+        f"""
+        SELECT kind, position, ply, end_time, pgn, {TODAY}
+        FROM bugs JOIN games ON games.url = game_url
+        WHERE id = %s
+        """,
+        [bug_id],
+    ).fetchone()
+    if bug is None:
+        return None
+    kind, position, ply, played_on, pgn, today = bug
+    their_move, my_move = moves_around(pgn, ply)
+    progress = all_progress(db)[bug_id]
+    return {
+        "id": bug_id,
+        "kind": kind,
+        "position": position,
+        "played_on": played_on,
+        "their_move": their_move,
+        "my_move": my_move,
+        "times_solved": progress.times_solved,
+        "times_to_fix": rules.TIMES_TO_FIX,
+        "is_check": progress.needs_check(today),
+        "can_show_me": can_show_me(db, bug_id),
+    }
 
 
 def moves_around(pgn, ply):

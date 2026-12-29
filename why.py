@@ -23,6 +23,10 @@ VALUE = {
 }
 
 
+# How a reason starts when a good move has no big effect yet.
+QUIET = "Nothing big right away."
+
+
 def why_good(board, move, line):
     """Explain a good move. The line is what should happen after it."""
     after = play(board, move)
@@ -37,7 +41,7 @@ def why_good(board, move, line):
     if more_moves:
         reasons.append(f"leads to checkmate in {count_moves(more_moves)}")
 
-    said = sentence(join(reasons)) if reasons else "Nothing big right away."
+    said = sentence(join(reasons)) if reasons else QUIET
     needs_a_plan = gives_up or reasons in ([], ["gives check"])
     if needs_a_plan and len(line) > 1:
         plan = in_words(play(after, line[0]), line[1])
@@ -65,7 +69,12 @@ def why_bad(board, move, line, missed_checkmate_in=None):
         after.clear_stack()  # Taking back is only worth saying about my own moves.
         said += what_i_left(board, after, move, reply.to_square)
         said += what_they_do(after, reply, line[1:])
-    return " ".join(said) or "Nothing goes wrong right away. You just missed something better."
+    if said:
+        return " ".join(said)
+    lost = what_i_lose(board, [move, *line])
+    if lost:
+        return f"Nothing goes wrong right away, but a few moves later you lose {lost}."
+    return "Nothing goes wrong right away. You just missed something better."
 
 
 def what_goes_wrong(board, move):
@@ -83,17 +92,35 @@ def what_goes_wrong(board, move):
 
 
 def what_i_won(board, line):
-    """Add up what both sides took in a puzzle, like "a rook for a pawn". Their move is first."""
-    me = not board.turn
+    """Say what I get out of a puzzle in the end, like "a rook for a pawn". They move first."""
+    mine, theirs = what_is_left_over(board, line, me=not board.turn)
+    if worth(mine) <= worth(theirs):
+        return None
+    won = join([f"a {chess.piece_name(piece)}" for piece in mine])
+    lost = join([f"a {chess.piece_name(piece)}" for piece in theirs]) if theirs else None
+    return f"{won} for {lost}" if lost else won
+
+
+def what_i_lose(board, line):
+    """Say what a move of mine costs a few moves later, like "a knight"."""
+    mine, theirs = what_is_left_over(board, line, me=board.turn)
+    if theirs and worth(theirs) > worth(mine):
+        return join([f"a {chess.piece_name(piece)}" for piece in theirs])
+    return None
+
+
+def what_is_left_over(board, line, me):
+    """Add up what each side took, and cross out the even trades. Return mine and theirs."""
     taken = {chess.WHITE: [], chess.BLACK: []}
     for move in line:
         if move.promotion:
-            return None  # The new queen matters more than any of this.
+            return [], []  # The new queen matters more than any of this.
         if board.is_capture(move):
             taken[board.turn].append(what_is_on(board, move))
         board = play(board, move)
+    # The line stops in the middle of a trade, or the game is over. Then this says nothing.
     if board.is_checkmate() or in_danger(board, line[-1].to_square):
-        return None
+        return [], []
 
     mine, theirs = taken[me], taken[not me]
     for piece in list(mine):
@@ -101,11 +128,11 @@ def what_i_won(board, line):
         if same:
             mine.remove(piece)
             theirs.remove(same)
-    if sum(VALUE[piece] for piece in mine) <= sum(VALUE[piece] for piece in theirs):
-        return None
-    won = join([f"a {chess.piece_name(piece)}" for piece in mine])
-    lost = join([f"a {chess.piece_name(piece)}" for piece in theirs]) if theirs else None
-    return f"{won} for {lost}" if lost else won
+    return mine, theirs
+
+
+def worth(pieces):
+    return sum(VALUE[piece] for piece in pieces)
 
 
 def what_i_give_up(board, after, move, line):

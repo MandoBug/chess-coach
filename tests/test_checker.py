@@ -1,5 +1,6 @@
 """The checker should get to every game, even when it crashes in the middle of one."""
 
+import contextlib
 import os
 import shutil
 
@@ -88,6 +89,22 @@ def test_finds_a_missed_checkmate_and_saves_it_once(db, stockfish):
     assert db.execute("SELECT ply, good_moves FROM bugs").fetchall() == [(4, ["d8h4"])]
     assert db.execute("SELECT count(*) FROM moves").fetchone() == (5,)
     assert status(db, url) == "done"
+
+
+def test_goes_back_to_games_from_before_the_review(db, stockfish, monkeypatch):
+    url = add_game(db, 1)
+    turns = checker.go_through(stockfish, MISSED_CHECKMATE)
+    checker.save(db, url, turns, {}, {})
+    db.execute("UPDATE moves SET next_moves = NULL, score = 1, mate = NULL")
+
+    # The checker opens its own connection each time. Here it has to use the one from the test.
+    monkeypatch.setattr(checker.database, "connect", lambda: contextlib.nullcontext(db))
+    assert checker.go_back_to_an_old_game(stockfish) is True
+    assert checker.go_back_to_an_old_game(stockfish) is False
+
+    lines = db.execute("SELECT next_moves FROM moves ORDER BY ply").fetchall()
+    assert lines[2][0][0] == "d8h4"
+    assert db.execute("SELECT count(*) FROM bugs").fetchone() == (0,)
 
 
 def test_looks_at_what_comes_next(stockfish):

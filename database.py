@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS moves (
     PRIMARY KEY (game_url, ply)
 );
 
+-- What Stockfish expects after this move, both sides playing their best. Added on December 29.
+ALTER TABLE moves ADD COLUMN IF NOT EXISTS next_moves text[];
+
 CREATE TABLE IF NOT EXISTS bugs (
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     game_url        text NOT NULL,

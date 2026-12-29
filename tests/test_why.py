@@ -150,6 +150,14 @@ def test_what_i_won_in_the_end():
     assert won(rook_for_a_pawn, "g8g7", "d2e3", "d4e3", "g1f1") == "a rook for a pawn"
 
 
+def test_what_it_costs_a_few_moves_later():
+    # My knight is pinned to my king, so their pawn comes to take it next.
+    position = "4r1k1/5p2/8/8/8/4N3/8/4K2R w - - 0 1"
+    assert bad(position, "h1h2", "f7f5", "h2h1", "f5f4", "h1h2", "f4e3", "h2h1").startswith(
+        "Nothing goes wrong right away, but a few moves later you lose a knight."
+    )
+
+
 def test_checkmates():
     fools_mate = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
     assert good(fools_mate, "d8h4") == (

@@ -46,7 +46,7 @@ export interface Part {
   first_move: number
   /** How many of my games got this far. */
   games: number
-  bugs: number
+  mistakes: number
   /** My time on this part, for each game that got here. */
   seconds: number
 }
@@ -56,7 +56,7 @@ export interface Insights {
   lost: number
   lost_on_time: number
   games_for_clock: number
-  games_for_bugs: number
+  games_for_mistakes: number
   parts: Part[]
 }
 
@@ -111,9 +111,52 @@ export const tryPuzzle = (puzzle: Puzzle, moves: string[]) =>
 export const showPuzzle = (puzzle: Puzzle) =>
   ask<{ moves: string[]; themes: string[]; why: Why[] }>(`/puzzles/${puzzle.id}/show-me`, {})
 
+/** One game in my list. */
+export interface Game {
+  id: string
+  played_on: string
+  color: 'white' | 'black'
+  result: 'won' | 'lost' | 'drew'
+  /** Like "your time ran out". */
+  how: string
+  status: 'waiting' | 'checking' | 'done' | 'failed'
+  mistakes: number
+}
+
+/** A game with everything that is worth another look. */
+export interface Review extends Omit<Game, 'status'> {
+  /** My chance of winning after every move, in percent. The first one is before anyone moved. */
+  chances: number[]
+  my_moves: number
+  moments: Moment[]
+}
+
+/** One move of mine where something happened. */
+export interface Moment extends Why {
+  kind: 'mistake' | 'missed chance' | 'missed checkmate' | 'caught'
+  /** Counts every turn by itself, so ply 5 is white's move 3. */
+  ply: number
+  /** Right before my move. */
+  position: string
+  their_move: string | null
+  move: string
+  /** What I should have played. Null for a good move, and for a bug I still have to solve. */
+  better: (Why & { move: string }) | null
+  bug: { id: number; solved: boolean } | null
+}
+
+export const getGames = () => ask<{ games: Game[] }>('/games')
+
+/** Ask Chess.com for new games right now. */
+export const checkForNewGames = () => ask<{ new: number }>('/games/check', {})
+
+export const getReview = (id: string) => ask<Review>(`/games/${id}`)
+
 export const getStats = () => ask<Stats>('/stats')
 
 export const getInsights = () => ask<Insights>('/insights')
+
+export const getBug = (id: number) => ask<NextBug>(`/bugs/${id}`)
 
 export const getNextBug = () => ask<NextBug>('/bugs/next')
 

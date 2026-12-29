@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Annotated
 
+import httpx2
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -10,8 +11,10 @@ from pydantic import BaseModel, Field
 
 import bugs
 import database
+import getter
 import insights
 import practice
+import review
 import settings
 import stats
 
@@ -29,6 +32,14 @@ def open_database():
 # "function" means it saves before the page gets its answer. The normal way is after,
 # and then the page could ask again too fast and still get the old numbers.
 Database = Annotated[psycopg.Connection, Depends(open_database, scope="function")]
+
+
+def open_chess_com():
+    with getter.open_chess_com() as chess_com:
+        yield chess_com
+
+
+ChessCom = Annotated[httpx2.Client, Depends(open_chess_com)]
 
 
 class Try(BaseModel):
@@ -61,16 +72,28 @@ def health():
 @app.get("/bugs/next")
 def get_next_bug(db: Database):
     """Give me a bug to fix. The answer is never in here."""
-    still_checking = db.execute(
+    return {"bug": bugs.next_bug(db), "games_processing": count_processing(db)}
+
+
+def count_processing(db):
+    return db.execute(
         "SELECT count(*) FROM games WHERE status IN ('waiting', 'checking')"
     ).fetchone()[0]
-    return {"bug": bugs.next_bug(db), "games_processing": still_checking}
 
 
 @app.get("/bugs/fixed")
 def get_fixed(db: Database):
     """Tell me how many bugs I fixed so far."""
     return {"count": bugs.count_fixed(db)}
+
+
+@app.get("/bugs/{bug_id}")
+def get_bug(bug_id: int, db: Database):
+    """Give me one certain bug, like when I come from a game review. Also without the answer."""
+    bug = bugs.one_bug(db, bug_id)
+    if bug is None:
+        raise HTTPException(404, "There is no such bug.")
+    return {"bug": bug, "games_processing": count_processing(db)}
 
 
 @app.post("/bugs/{bug_id}/solves")
@@ -113,6 +136,30 @@ def show_puzzle(puzzle_id: str, db: Database):
     if answer is None:
         raise HTTPException(409, "Try it first.")
     return answer
+
+
+@app.get("/games")
+def get_games(db: Database):
+    """List all my games, newest first."""
+    return {"games": review.my_games(db)}
+
+
+@app.post("/games/check")
+def check_for_new_games(chess_com: ChessCom, db: Database):
+    """Ask Chess.com for new games right now. The checker does the rest."""
+    try:
+        return {"new": getter.get_new_games(chess_com, db)}
+    except httpx2.HTTPError as problem:
+        raise HTTPException(502, "Chess.com did not answer.") from problem
+
+
+@app.get("/games/{game_id}")
+def get_review(game_id: str, db: Database):
+    """Go through one game: how my chances changed, and every move worth a look."""
+    found = review.review(db, game_id)
+    if found is None:
+        raise HTTPException(404, "No such game, or it is not checked yet.")
+    return found
 
 
 @app.get("/insights")
