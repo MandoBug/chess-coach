@@ -215,3 +215,12 @@ def test_after_looking_the_bug_comes_back_tomorrow(page, db):
     db.execute("UPDATE shown SET shown_at = shown_at - interval '1 day'")
     back = next_bug(page)
     assert (back["id"], back["times_solved"], back["can_show_me"]) == (bug, 0, False)
+
+
+def test_opens_one_certain_bug(page, db):
+    small = add_bug(db, 1, chance_lost=12)
+    add_bug(db, 2, chance_lost=49)
+    answer = page.get(f"/bugs/{small}")
+    assert answer.json()["bug"]["id"] == small
+    assert "d8h4" not in answer.text
+    assert page.get("/bugs/999999").status_code == 404

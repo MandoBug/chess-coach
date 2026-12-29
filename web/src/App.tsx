@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { getFixed } from './api'
 import { FixBugs } from './FixBugs'
+import { GameReview } from './GameReview'
 import { LookWheel } from './LookWheel'
-import { MyGames } from './MyGames'
 import { MyStats } from './MyStats'
 import { Puzzles } from './Puzzles'
 import { useAnswer } from './useAnswer'
@@ -13,7 +13,7 @@ import { usePageChange } from './usePageChange'
 const PAGES = [
   { address: '#', name: 'Bugs', Content: FixBugs },
   { address: '#puzzles', name: 'Puzzles', Content: Puzzles },
-  { address: '#games', name: 'Games', Content: MyGames },
+  { address: '#games', name: 'Games', Content: GameReview },
   { address: '#stats', name: 'Stats', Content: MyStats },
 ]
 
@@ -25,6 +25,14 @@ export function App() {
   const address = useAddress()
   const here = PAGES.find((page) => page.address === address) ?? PAGES[0]
   const { shown, phase } = usePageChange(here, pageChange)
+
+  // A bug I want to solve right now, from the review of a game.
+  const [wantedBug, setWantedBug] = useState<{ id: number } | null>(null)
+  const solve = useCallback((id: number) => {
+    // A new object every time, so asking for the same bug again works too.
+    setWantedBug({ id })
+    location.hash = ''
+  }, [])
 
   return (
     <main className={`page ${className}`}>
@@ -50,7 +58,13 @@ export function App() {
       {/* Pages I leave are only hidden, so a bug I'm working on is still there when I come back. */}
       {PAGES.map((page) => (
         <section key={page.address} className={`content ${phase}`} hidden={page !== shown}>
-          <page.Content open={page === here} look={look} countFixed={countFixed} />
+          <page.Content
+            open={page === here}
+            look={look}
+            countFixed={countFixed}
+            wantedBug={wantedBug}
+            onSolve={solve}
+          />
         </section>
       ))}
     </main>

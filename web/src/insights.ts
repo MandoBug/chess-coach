@@ -6,7 +6,7 @@ export function whatIsTrue(insights: Insights | null, noServer: boolean) {
   if (noServer) return { title: 'Can’t reach your server.', detail: 'Is Tailscale on?' }
   if (!insights) return { title: 'Looking at your games.', detail: '' }
 
-  const { games, games_for_clock, games_for_bugs } = insights
+  const { games, games_for_clock, games_for_mistakes } = insights
   if (games === 0) return { title: 'No games yet.', detail: 'Play one on Chess.com and come back.' }
 
   const slow = slowest(insights)
@@ -16,14 +16,14 @@ export function whatIsTrue(insights: Insights | null, noServer: boolean) {
       title: 'Not enough games yet.',
       detail:
         `You have ${games}. These are real numbers, but they can still change a lot. ` +
-        `Your clock needs ${games_for_clock} games and your bugs need ${games_for_bugs}.`,
+        `Your clock needs ${games_for_clock} games and your mistakes need ${games_for_mistakes}.`,
     }
   }
   return {
     title: `The ${slow.name} takes the most time.`,
     detail: risky
-      ? `Most bugs per game: the ${risky.name}. From ${games} games.`
-      : `From ${games} games. Your bugs need ${games_for_bugs} before I trust them.`,
+      ? `Most mistakes per game: the ${risky.name}. From ${games} games.`
+      : `From ${games} games. Your mistakes need ${games_for_mistakes} before I trust them.`,
   }
 }
 
@@ -33,10 +33,10 @@ export function slowest({ games, games_for_clock, parts }: Insights): Part | nul
   return biggest(enoughGames(parts, games_for_clock), (part) => part.seconds)
 }
 
-/** The part with the most bugs in each game that got there, or nothing if it is too early. */
-export function riskiest({ games, games_for_clock, games_for_bugs, parts }: Insights): Part | null {
-  if (games < games_for_bugs) return null
-  return biggest(enoughGames(parts, games_for_clock), (part) => part.bugs / part.games)
+/** The part with the most mistakes in each game that got there, or nothing if it is too early. */
+export function riskiest({ games, games_for_clock, games_for_mistakes, parts }: Insights): Part | null {
+  if (games < games_for_mistakes) return null
+  return biggest(enoughGames(parts, games_for_clock), (part) => part.mistakes / part.games)
 }
 
 /** Few games reach the end, so even with many games there can be too little to go on there. */

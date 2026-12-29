@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { getStats, type RatedGame } from './api'
+import { GameParts } from './GameParts'
 import { Page } from './Page'
 import { RatingLine } from './RatingLine'
 import { changes, day, ratingInWords, recordInWords, withSign } from './stats'
@@ -9,8 +10,23 @@ import { useAnswer } from './useAnswer'
 /** As many as fit under the chart on a small phone. */
 const LAST_GAMES = 5
 
-/** My rating over time, and how my last games ended. */
+/** My numbers over many games. First my rating, and one click away where my time goes. */
 export function MyStats({ open }: { open: boolean }) {
+  const [showParts, setShowParts] = useState(false)
+  const flip = (
+    <button className="quiet" onClick={() => setShowParts(!showParts)}>
+      {showParts ? 'My rating' : 'My time'}
+    </button>
+  )
+  return showParts ? (
+    <GameParts open={open}>{flip}</GameParts>
+  ) : (
+    <MyRating open={open}>{flip}</MyRating>
+  )
+}
+
+/** My rating over time, and how my last games ended. */
+function MyRating({ open, children }: { open: boolean; children: ReactNode }) {
   const { answer: stats, noServer, askAgain } = useAnswer(getStats, open)
 
   const { title, detail } = ratingInWords(stats, noServer)
@@ -23,7 +39,10 @@ export function MyStats({ open }: { open: boolean }) {
         noServer ? (
           <button onClick={askAgain}>Try again</button>
         ) : (
-          <span>{stats && recordInWords(stats.games)}</span>
+          <>
+            <span>{stats && recordInWords(stats.games)}</span>
+            {children}
+          </>
         )
       }
     >

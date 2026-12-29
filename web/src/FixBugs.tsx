@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 
-import { type Bug, getNextBug, type NextBug, showMe, tryMove } from './api'
+import { type Bug, getBug, getNextBug, type NextBug, showMe, tryMove } from './api'
 import { Board } from './Board'
 import { makeCards } from './cards'
 import { CardButtons, ExploreButtons } from './DoneButtons'
@@ -14,10 +14,12 @@ interface Props {
   look: Look
   /** Ask the server again how many bugs are fixed, so the picture can change. */
   countFixed: () => void
+  /** A bug I picked from the review of a game. That one goes first. */
+  wantedBug: { id: number } | null
 }
 
 /** One bug at a time: what should I have played? */
-export function FixBugs({ open, look, countFixed }: Props) {
+export function FixBugs({ open, look, countFixed, wantedBug }: Props) {
   const { Progress, words } = look
   const [next, setNext] = useState<NextBug | null>(null)
   const [step, setStep] = useState<Step>({ name: 'loading' })
@@ -25,9 +27,9 @@ export function FixBugs({ open, look, countFixed }: Props) {
   const bug = next?.bug ?? null
 
   // The old bug stays on the board until the new one is here, so the pieces slide across.
-  const loadNextBug = useCallback(async () => {
+  const load = useCallback(async (ask: () => Promise<NextBug>) => {
     try {
-      const answer = await getNextBug()
+      const answer = await ask()
       setNext(answer)
       setResets((count) => count + 1)
       setStep(
@@ -39,10 +41,16 @@ export function FixBugs({ open, look, countFixed }: Props) {
       setStep({ name: 'no server' })
     }
   }, [])
+  const loadNextBug = useCallback(() => load(getNextBug), [load])
 
-  // Look for a bug when the page opens, but never swap one I'm still working on.
+  useEffect(() => {
+    if (wantedBug) void load(() => getBug(wantedBug.id))
+  }, [wantedBug, load])
+
+  // Look for a bug when the page opens, but never swap one I'm still working on,
+  // and stay out of the way if the one I picked is already coming.
   const onOpen = useEffectEvent(() => {
-    if (!bug || step.name === 'no server') void loadNextBug()
+    if (step.name === 'no server' || (!bug && !wantedBug)) void loadNextBug()
   })
   useEffect(() => {
     if (open) onOpen()

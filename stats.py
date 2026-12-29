@@ -56,6 +56,12 @@ def my_stats(db):
     }
 
 
+def how_it_ended(raw, white):
+    """The same as below, but from everything Chess.com sent about one game."""
+    me, them = ("white", "black") if white.lower() == PLAYER else ("black", "white")
+    return {"color": me, **who_won(raw[me]["result"], raw[them]["result"])}
+
+
 def who_won(my_result, their_result):
     """Chess.com says "win" for the winner, and how it ended for the other player."""
     if my_result == "win":

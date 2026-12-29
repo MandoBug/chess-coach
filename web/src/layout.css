@@ -192,7 +192,7 @@ a:focus-visible,
   from { rotate: var(--one-stop); }
 }
 
-/* My games: one row for each part, with a bar for the time I spend there. */
+/* Stats: one row for each part of a game, with a bar for the time I spend there. */
 
 .parts {
   height: 100%;
@@ -213,7 +213,7 @@ a:focus-visible,
 }
 
 .parts h2,
-.parts .bugs {
+.parts .mistakes {
   margin: 0;
   font-size: 1.6em;
   font-weight: 600;
@@ -252,7 +252,7 @@ a:focus-visible,
   background: var(--button);
 }
 
-/* Stats: my rating over time, and my last games under it. */
+/* Stats and games: a line on top, and my last games under it. */
 
 .stats {
   height: 100%;
@@ -336,6 +336,37 @@ a:focus-visible,
 .plot .mark.chosen {
   outline: 3px solid var(--button);
   outline-offset: 2px;
+}
+
+.chances {
+  cursor: pointer;
+}
+
+.chances polygon {
+  fill: color-mix(in srgb, var(--bar) 28%, transparent);
+}
+
+/* My games: about 5 at a time, and the rest is a scroll away. */
+.games {
+  max-height: 10.6em;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.games tr {
+  cursor: pointer;
+}
+
+.games .mark {
+  margin-right: 0.5em;
+}
+
+.games button {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 
 .stats table {
@@ -488,6 +519,11 @@ a:focus-visible,
     line-height: 1.28;
   }
 
+  .words p.very {
+    font-size: min(14px, 3.6vw);
+    line-height: 1.24;
+  }
+
   /* Keep the island below the links, when there is room. */
   .picture {
     padding-top: 36px;
@@ -496,6 +532,11 @@ a:focus-visible,
   button {
     padding: 12px 16px;
     font-size: 19px;
+  }
+
+  /* No room for how it ended. The words at the top say it for the game I picked. */
+  .games td:nth-child(2) {
+    display: none;
   }
 }
 

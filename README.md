@@ -1,6 +1,6 @@
 # Chess Coach
 
-I'm new to chess, so I'm building this to learn from my own games. It finds my worst move in each game I play on Chess.com and turns it into a puzzle. I call those moves bugs. Solving one 3 times fixes it.
+I'm new to chess, so I'm building this to learn from my own games. It finds my worst moves in each game I play on Chess.com and turns them into puzzles. I call those moves bugs. Solving one 3 times fixes it.
 
 This is still being built:
 
@@ -23,11 +23,11 @@ flowchart LR
     page[Web page] <--> api
 ```
 
-- **Getter** asks Chess.com for my new games and saves them once.
+- **Getter** asks Chess.com for my new games every hour and saves them once. Opening the Games page asks right away.
 - **Puzzles** keeps up to 24,000 well liked puzzles near my level, picked from the 6 million that Lichess gives away for free.
-- **Checker** runs Stockfish on each new game and saves my worst move as a bug. Missing a checkmate in 1 or 2 counts too, even if I still won.
+- **Checker** runs Stockfish on each new game, saves what it thinks of every move, and turns my 2 worst ones into bugs. Missing a checkmate in 1 or 2 counts too, even if I still won.
 - **API** is the only thing the page talks to. It sends the next bug and saves every try, right or wrong.
-- **Web page** shows one bug at a time. A bug is fixed once I get it right on 3 different days. A week later it comes back once, and a wrong answer opens it again. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. The next page has puzzles from other people's games, close to my level. The level moves after each one, and a puzzle I miss comes back 3 days later. When I'm done, cards show why each of my moves works, in case I found it for the wrong reason. Two more pages show where my bugs and my time go, and my rating after every game. Two arrows at the top change how the whole app looks, and every device I use follows. The picture grows with every bug I fix.
+- **Web page** shows one bug at a time. A bug is fixed once I get it right on 3 different days. A week later it comes back once, and a wrong answer opens it again. After 3 wrong tries I can look at the answer, but then it comes back tomorrow. Once a bug is done, cards show why my old move was bad and why the good ones work, and I can play on from there. The next page has puzzles from other people's games, close to my level. The level moves after each one, and a puzzle I miss comes back 3 days later. When I'm done, cards show why each of my moves works, in case I found it for the wrong reason. After a game I can go back through it: a line with my chance of winning, and every move where I made a mistake, missed a chance or caught one of theirs. The last page shows my rating after every game, and where my time and my mistakes go. Two arrows at the top change how the whole app looks, and every device I use follows. The picture grows with every bug I fix.
 
 ## Choices
 
@@ -35,6 +35,7 @@ flowchart LR
 - **No message queue.** Chess.com already keeps every game, so if my server is off for a day, the app can ask again.
 - **Postgres instead of SQLite.** SQLite would be enough for one player. I picked Postgres to practice what teams use.
 - **The page never gets the answer early.** The API checks each move and only sends the answer once I find a good one or give up.
+- **A review doesn't give away an open bug.** It says what went wrong and has a button to solve it. The better move shows up after that.
 - **The server remembers nothing in the middle of a puzzle.** The page sends all my moves so far each time, and the API checks them from the start. If the server restarts halfway, I can keep going.
 - **No claims from too few games.** The page always shows the counts, but it waits for 10 games before it says where my time goes, and 50 before it says where I make the most mistakes.
 - **The reasons don't use AI.** `why.py` checks what is true on the board, like a piece with nothing protecting it, so it can't make something up. `checkmate.py` goes around the king and says what stops him on every square, and the page draws arrows for it. When there is no simple reason, it says so.

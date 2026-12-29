@@ -1,10 +1,18 @@
+import type { ReactNode } from 'react'
+
 import { getInsights, type Part } from './api'
 import { gamesInWords, lossesInWords, movesInWords, slowest, timeInWords, whatIsTrue } from './insights'
 import { Page } from './Page'
 import { useAnswer } from './useAnswer'
 
-/** Where my time goes and where my bugs are, in each part of a game. */
-export function MyGames({ open }: { open: boolean }) {
+interface Props {
+  open: boolean
+  /** The button that goes back to my rating. */
+  children: ReactNode
+}
+
+/** Where my time goes and where I make mistakes, in each part of a game. */
+export function GameParts({ open, children }: Props) {
   const { answer: insights, noServer, askAgain } = useAnswer(getInsights, open)
 
   const { title, detail } = whatIsTrue(insights, noServer)
@@ -18,7 +26,10 @@ export function MyGames({ open }: { open: boolean }) {
         noServer ? (
           <button onClick={askAgain}>Try again</button>
         ) : (
-          <span>{insights && lossesInWords(insights)}</span>
+          <>
+            <span>{insights && lossesInWords(insights)}</span>
+            {children}
+          </>
         )
       }
     >
@@ -53,7 +64,9 @@ function PartOfTheGame({ part, nextPart, longest, standsOut }: PartProps) {
   return (
     <li className={standsOut ? 'stands-out' : ''}>
       <h2>{part.name}</h2>
-      <span className="bugs right">{part.bugs === 1 ? '1 bug' : `${part.bugs} bugs`}</span>
+      <span className="mistakes right">
+        {part.mistakes === 1 ? '1 mistake' : `${part.mistakes} mistakes`}
+      </span>
       <span className="quiet">{movesInWords(part, nextPart)}</span>
       <span className="quiet right">{gamesInWords(part)}</span>
       {part.games > 0 && (
