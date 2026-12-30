@@ -84,6 +84,38 @@ def test_there_are_four_checks_and_the_first_three_have_a_way_out():
     assert checkmate.arrows.split() == show_checkmate(board)
 
 
+@pytest.mark.parametrize("card", ALL_CARDS)
+def test_it_only_says_checkmate_when_it_is_one(card):
+    board = chess.Board(card.position)
+    if card.move:
+        board.push_uci(card.move)
+    says_so = "is checkmate" in card.words or card.title.endswith("checkmate.")
+    assert board.is_checkmate() == says_so
+
+
+def test_the_helper_makes_the_difference():
+    with_helper, without = chess.Board(lessons.WITH_BISHOP), chess.Board(lessons.NO_BISHOP)
+    for board in (with_helper, without):
+        board.push_uci("h5h7")
+    assert with_helper.is_checkmate()
+    assert [move.uci() for move in without.legal_moves] == ["g8h7"]
+
+
+def test_the_back_row_lesson_is_right_about_the_trade_and_the_pawn():
+    board = chess.Board(lessons.GUARDED_ROW)
+    board.push_uci("d2d8")
+    assert [move.uci() for move in board.legal_moves] == ["a8d8"]
+    board.push_uci("a8d8")
+    assert board.board_fen() == chess.Board(lessons.AFTER_THE_TRADE).board_fen()
+
+    # If I just wait, their rook is checkmate on d1. After h3 my king gets out.
+    for my_move, checkmate in (("0000", True), ("h2h3", False)):
+        board = chess.Board(lessons.MY_OWN_ROW)
+        board.push_uci(my_move)
+        board.push_uci("d8d1")
+        assert board.is_checkmate() == checkmate
+
+
 # The puzzles
 
 
@@ -92,6 +124,14 @@ def test_only_gives_puzzles_that_fit(page, db):
     assert next_id(page) is None
     add_puzzle(db, "mate1")
     assert next_id(page) == "mate1"
+
+
+def test_finds_kinds_that_lichess_has_no_name_for(page, db):
+    # A rook on the back row is a checkmate too, but not the kind this lesson is about.
+    add_puzzle(db, "rook1", ("6k1/p4ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1", ["a7a6", "d1d8"]))
+    assert next_id(page, "queen-and-helper") is None
+    add_puzzle(db, "queen1")
+    assert next_id(page, "queen-and-helper") == "queen1"
 
 
 def test_they_are_a_bit_easier_than_my_level(page, db):
