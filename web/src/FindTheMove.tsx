@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useEffectEvent, useState } from 'react'
 
-import { getNextPuzzle, type Puzzle, showPuzzle, tryPuzzle } from './api'
+import { getNextPuzzle, type Lesson, type Puzzle, showPuzzle, tryPuzzle } from './api'
 import { Board } from './Board'
 import { CardButtons, ExploreButtons } from './DoneButtons'
 import { positionAfter } from './explore'
@@ -14,23 +14,27 @@ const THEY_THINK = 550
 interface Props {
   open: boolean
   look: Look
-  /** The button that goes to the other kind of puzzle. */
+  /** Only puzzles for this lesson. Without one, it's anything near my level. */
+  lesson?: Lesson
+  /** The button that goes to the other kinds of practice. */
   children: ReactNode
 }
 
-/** Puzzles other people got from real games, near my level. */
-export function FindTheMove({ open, look, children }: Props) {
+/** Puzzles other people got from real games. */
+export function FindTheMove({ open, look, lesson, children }: Props) {
   const { Progress } = look
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [step, setStep] = useState<PuzzleStep>({ name: 'loading' })
   // Everything played so far: their first move, then mine, then theirs, and so on.
   const [moves, setMoves] = useState<string[]>([])
   const [level, setLevel] = useState(0)
+  const [found, setFound] = useState(lesson?.found ?? 0)
   const [resets, setResets] = useState(0)
+  const lessonId = lesson?.id
 
   const loadNextPuzzle = useCallback(async () => {
     try {
-      const { puzzle } = await getNextPuzzle()
+      const { puzzle } = await getNextPuzzle(lessonId)
       setPuzzle(puzzle)
       setMoves([])
       setLevel(puzzle?.level ?? 0)
@@ -39,7 +43,7 @@ export function FindTheMove({ open, look, children }: Props) {
     } catch {
       setStep({ name: 'no server', tryAgain: loadNextPuzzle })
     }
-  }, [])
+  }, [lessonId])
 
   // Get one when the page opens, but never swap one I'm still working on.
   const onOpen = useEffectEvent(() => {
@@ -75,8 +79,9 @@ export function FindTheMove({ open, look, children }: Props) {
       }
       setStep({ name: 'checking' })
       try {
-        const answer = await tryPuzzle(puzzle, [...onlyMine(moves), move])
+        const answer = await tryPuzzle(puzzle, [...onlyMine(moves), move], lessonId)
         setLevel(answer.level)
+        if (answer.found !== null) setFound(answer.found)
         if (!answer.good) {
           setResets((count) => count + 1)
           setStep({ name: 'wrong', problem: answer.problem })
@@ -93,7 +98,7 @@ export function FindTheMove({ open, look, children }: Props) {
         setStep({ name: 'no server', tryAgain: () => onMove(move) })
       }
     },
-    [puzzle, moves, step],
+    [puzzle, moves, step, lessonId],
   )
 
   const lookAtAnswer = async () => {
@@ -106,7 +111,7 @@ export function FindTheMove({ open, look, children }: Props) {
     }
   }
 
-  const { title, detail } = puzzleInWords(step, puzzle, moves)
+  const { title, detail } = puzzleInWords(step, puzzle, moves, lesson)
   const done = step.name === 'solved' || step.name === 'shown'
   const onBoard = movesOnBoard(step, moves)
   const showCard = (at: number) => setStep(cardOrExplore(step, at))
@@ -118,10 +123,16 @@ export function FindTheMove({ open, look, children }: Props) {
       detail={detail}
       actions={
         <>
-          {puzzle && step.name !== 'cards' && step.name !== 'exploring' && (
+          {puzzle && !lesson && step.name !== 'cards' && step.name !== 'exploring' && (
             <div className="progress">
               <Progress solved={countFound(step, puzzle, moves)} total={puzzle.moves_to_find} />
               {!done && <span>Level {level}</span>}
+            </div>
+          )}
+          {/* Once I'm done, the words say it instead. Five of these don't fit next to two buttons. */}
+          {puzzle && lesson && !done && step.name !== 'cards' && step.name !== 'exploring' && (
+            <div className="progress">
+              <Progress solved={Math.min(found, lesson.to_find)} total={lesson.to_find} />
             </div>
           )}
           {/* Only before I start, so I never leave in the middle of one by accident. */}

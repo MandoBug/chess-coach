@@ -100,16 +100,46 @@ export interface PuzzleAnswer {
   themes: string[] | null
   first_try: boolean | null
   level: number
+  /** In a lesson: how many of its puzzles I got right on the first try. */
+  found: number | null
 }
 
-export const getNextPuzzle = () => ask<{ puzzle: Puzzle | null }>('/puzzles/next')
+export const getNextPuzzle = (lesson?: string) =>
+  ask<{ puzzle: Puzzle | null }>(`/puzzles/next${lesson ? `?lesson=${lesson}` : ''}`)
 
 /** Send all my moves so far. The last one is new. */
-export const tryPuzzle = (puzzle: Puzzle, moves: string[]) =>
-  ask<PuzzleAnswer>(`/puzzles/${puzzle.id}/moves`, { moves })
+export const tryPuzzle = (puzzle: Puzzle, moves: string[], lesson?: string) =>
+  ask<PuzzleAnswer>(`/puzzles/${puzzle.id}/moves`, { moves, lesson })
 
 export const showPuzzle = (puzzle: Puzzle) =>
   ask<{ moves: string[]; themes: string[]; why: Why[] }>(`/puzzles/${puzzle.id}/show-me`, {})
+
+/** A lesson in the list, and how far I am. */
+export interface LessonRow {
+  id: string
+  name: string
+  found: number
+  to_find: number
+}
+
+/** One idea, shown on a few boards. After that come its puzzles. */
+export interface Lesson extends LessonRow {
+  /** One short line to think about during the puzzles. */
+  remember: string
+  cards: LessonCard[]
+}
+
+export interface LessonCard {
+  title: string
+  words: string
+  position: string
+  last_move: string | null
+  arrows: string[]
+}
+
+export const getLessons = () => ask<{ lessons: LessonRow[]; level: number }>('/lessons')
+
+export const getLesson = (id: string) => ask<Lesson>(`/lessons/${id}`)
 
 /** A board where something is in danger. It says how many pieces, but not which ones. */
 export interface DangerBoard {

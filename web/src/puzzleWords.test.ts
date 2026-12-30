@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import type { Puzzle, PuzzleAnswer } from './api'
+import type { Lesson, Puzzle, PuzzleAnswer } from './api'
 import { puzzleInWords } from './puzzleWords'
 import { themeInWords } from './themes'
 
@@ -26,6 +26,16 @@ const DONE: PuzzleAnswer = {
   themes: ['fork', 'long'],
   first_try: true,
   level: 620,
+  found: null,
+}
+
+const LESSON: Lesson = {
+  id: 'every-check',
+  name: 'Look at every check',
+  remember: 'Look at every check you have.',
+  found: 0,
+  to_find: 5,
+  cards: [],
 }
 
 const LINE = ['f2g3', 'e6e7', 'b2b1', 'b3c1', 'b1c1', 'h6c1']
@@ -60,6 +70,18 @@ test('says how it went', () => {
   const late = puzzleInWords(solved({ first_try: false }), PUZZLE, LINE)
   expect(late.title).toBe('There it is.')
   expect(late.detail).toContain('again in a few days')
+})
+
+test('in a lesson it reminds me of the idea, and says how far I am', () => {
+  const start = puzzleInWords({ name: 'my turn' }, PUZZLE, ['f2g3'], LESSON)
+  expect(start.detail).toBe('You’re white. Look at every check you have.')
+
+  const after = (answer: Partial<PuzzleAnswer>) =>
+    puzzleInWords(solved(answer), PUZZLE, LINE, LESSON)
+  expect(after({ found: 2 }).detail).toBe('That’s 2 of 5.')
+  expect(after({ found: 5 }).title).toBe('That’s all 5. Lesson done.')
+  expect(after({ found: 6 }).detail).toBe('You already finished this lesson.')
+  expect(after({ found: 2, first_try: false }).title).toBe('There it is.')
 })
 
 test('explains the most useful theme, or none', () => {

@@ -10,7 +10,7 @@ import { Page } from './Page'
 interface Props {
   open: boolean
   look: Look
-  /** The button that goes back to the other kind of puzzle. */
+  /** The button that goes to the other kinds of practice. */
   children: ReactNode
 }
 

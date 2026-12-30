@@ -369,6 +369,34 @@ a:focus-visible,
   font: inherit;
 }
 
+/* Everything I can practice, one row each. */
+.practice {
+  height: 100%;
+  margin: 0;
+  padding: 0 24px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.practice button {
+  width: 100%;
+  padding: 0.75em 0;
+  display: flex;
+  justify-content: space-between;
+  background: none;
+  color: inherit;
+  font-size: clamp(18px, 3.4cqw, 24px);
+}
+
+.practice li + li {
+  border-top: 1px solid color-mix(in srgb, var(--quiet-text) 30%, transparent);
+}
+
+.practice span {
+  color: var(--quiet-text);
+}
+
 .stats table {
   width: 100%;
   border-collapse: collapse;
@@ -639,6 +667,7 @@ a:focus-visible,
   }
 
   .parts,
+  .practice,
   .stats {
     padding: 0;
   }
@@ -654,5 +683,17 @@ a:focus-visible,
     display: block;
     width: 8.6em;
     text-align: center;
+  }
+}
+
+/* A smaller window: a smaller board, so the buttons still fit next to it. */
+@media (min-width: 900px) and (max-width: 1259px) {
+  .page {
+    --board: round(down, min(100dvh - 120px, 47vw), 8px);
+  }
+
+  button {
+    padding-inline: 14px;
+    font-size: 18px;
   }
 }

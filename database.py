@@ -91,6 +91,9 @@ CREATE TABLE IF NOT EXISTS puzzle_tries (
     tried_at        timestamptz NOT NULL DEFAULT now()
 );
 
+-- The lesson it was part of, or nothing for a normal puzzle. Added on December 29.
+ALTER TABLE puzzle_tries ADD COLUMN IF NOT EXISTS lesson text;
+
 -- Every piece I tapped in "Spot the danger", right or wrong.
 CREATE TABLE IF NOT EXISTS danger_taps (
     id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
