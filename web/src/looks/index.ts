@@ -6,6 +6,7 @@ import type { ComponentType } from 'react'
 import type { PageChange } from '../usePageChange'
 import { blockWorld } from './block-world'
 import { cherryBlossoms } from './cherry-blossoms'
+import { planets } from './planets'
 
 export interface LookWords {
   /** Next to the progress, like "2 days to a new ring". */
@@ -36,4 +37,4 @@ export interface Look {
 }
 
 /** In the order they come around on the wheel. */
-export const looks: Look[] = [blockWorld, cherryBlossoms]
+export const looks: Look[] = [blockWorld, cherryBlossoms, planets]
