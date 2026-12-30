@@ -1,0 +1,214 @@
+/* Planets: one ringed planet that turns, and a moon for every fixed bug. */
+
+.planets {
+  --background: #060d12;
+  --text: #fdf5e6;
+  --quiet-text: #a9bfc5;
+  --button: #ffa77f;
+  --button-text: #10262f;
+  --selected: #ffd9a8;
+  --can-move: #07222b;
+  --last-move: #ffae88;
+  --check: #e2553d;
+  --bar: #5b8c98;
+  --behind-marks: #0c1a21;
+  --light-square: #efe0c0;
+  --dark-square: #3d8391;
+  --font: 'Fredoka', sans-serif;
+}
+
+.planets button {
+  border-radius: 99px;
+}
+
+.planets .bar {
+  border-radius: 99px;
+}
+
+.planets .mark {
+  border-radius: 50%;
+}
+
+/* Pieces */
+
+.planets piece {
+  background: center / contain no-repeat;
+}
+
+.planets piece.white.king { background-image: url(./pieces/wK.svg); }
+.planets piece.white.queen { background-image: url(./pieces/wQ.svg); }
+.planets piece.white.rook { background-image: url(./pieces/wR.svg); }
+.planets piece.white.bishop { background-image: url(./pieces/wB.svg); }
+.planets piece.white.knight { background-image: url(./pieces/wN.svg); }
+.planets piece.white.pawn { background-image: url(./pieces/wP.svg); }
+.planets piece.black.king { background-image: url(./pieces/bK.svg); }
+.planets piece.black.queen { background-image: url(./pieces/bQ.svg); }
+.planets piece.black.rook { background-image: url(./pieces/bR.svg); }
+.planets piece.black.bishop { background-image: url(./pieces/bB.svg); }
+.planets piece.black.knight { background-image: url(./pieces/bN.svg); }
+.planets piece.black.pawn { background-image: url(./pieces/bP.svg); }
+
+/* Peach on teal turns muddy when it's too see-through. */
+.planets .board square.last-move {
+  opacity: 0.8;
+}
+
+/* Progress: an orbit in parts, with a moon in the middle that warms up when it's whole. */
+
+.planets .orbit {
+  flex: none;
+  display: block;
+  width: 38px;
+  overflow: visible;
+  rotate: -90deg;
+}
+
+.planets .part {
+  fill: none;
+  stroke: #4c6871;
+  stroke-width: 3.5;
+  transition: stroke 500ms;
+}
+
+.planets .part.done {
+  stroke: #ffd9a8;
+}
+
+.planets .middle {
+  fill: #6d8b94;
+  transform-origin: 50% 50%;
+  transition: 700ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.planets .whole .middle {
+  fill: #f3a27d;
+  scale: 1.25;
+}
+
+/* Space fills the screen. The planet keeps its shape and fits the room it gets. */
+
+.planets .space {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.planets .stars {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.planets .star {
+  position: fixed;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe9cf;
+  animation: twinkle 4.6s ease-in-out infinite alternate;
+}
+
+.planets .system {
+  position: relative;
+  width: min(92cqw, 118cqh, 460px);
+  aspect-ratio: 900 / 620;
+}
+
+.planets .planet {
+  position: absolute;
+  inset: 0;
+}
+
+.planets .planet img,
+.planets .planet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+/* The ball is 380 wide in a picture of 900 by 620. */
+.planets .planet canvas,
+.planets .planet .light {
+  top: calc(120% / 6.2);
+  left: calc(260% / 9);
+  width: calc(380% / 9);
+}
+
+.planets .moon {
+  position: absolute;
+  aspect-ratio: 1;
+  background: url(./moons.webp) calc(var(--kind) * 100% / 3) / 400% 100%;
+  translate: -50% -50%;
+  animation:
+    arrive ease-out both,
+    orbit ease-in-out infinite alternate;
+}
+
+.planets .small-planet {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  background: url(./small-planets.webp) calc(var(--kind) * 100% / 3) / 400% 100%;
+  translate: -50% -50%;
+  animation: arrive 1.4s ease-out both;
+}
+
+/* No room under the links here, so the planet goes far away behind them. */
+@media (max-height: 720px) and (max-width: 899px) {
+  .planets .system {
+    opacity: 0.45;
+  }
+}
+
+/* Changing pages: the old one closes like an eye, and the new one opens the same way. */
+
+.planets .leaving :is(.words, .board-space, .actions) {
+  animation: close 260ms ease-in both;
+}
+
+.planets .arriving :is(.words, .board-space, .actions) {
+  animation: open-up 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.15; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes arrive {
+  from { scale: 0; opacity: 0; }
+}
+
+@keyframes orbit {
+  from { transform: translate(-32%, 14%); }
+  to { transform: translate(38%, -16%); }
+}
+
+@keyframes close {
+  from { clip-path: circle(75%); }
+  to { clip-path: circle(0%); }
+}
+
+@keyframes open-up {
+  from { clip-path: circle(0%); }
+  to { clip-path: circle(75%); }
+}
+
+/* Everything holds still for people who asked their phone or Mac for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .planets .space *,
+  .planets .leaving :is(.words, .board-space, .actions),
+  .planets .arriving :is(.words, .board-space, .actions) {
+    animation: none;
+  }
+
+  .planets .part,
+  .planets .middle {
+    transition: none;
+  }
+}

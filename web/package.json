@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@fontsource/fredoka": "6.0.0",
     "@fontsource/gabarito": "6.0.0",
     "@fontsource/jersey-10": "6.0.0",
     "@fontsource/pixelify-sans": "6.0.0",

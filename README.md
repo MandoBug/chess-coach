@@ -39,7 +39,7 @@ flowchart LR
 - **The server remembers nothing in the middle of a puzzle.** The page sends all my moves so far each time, and the API checks them from the start. If the server restarts halfway, I can keep going.
 - **No claims from too few games.** The page always shows the counts, but it waits for 10 games before it says where my time goes, and 50 before it says where I make the most mistakes.
 - **The reasons don't use AI.** `why.py` checks what is true on the board, like a piece with nothing protecting it, so it can't make something up. `checkmate.py` goes around the king and says what stops him on every square, and the page draws arrows for it. When there is no simple reason, it says so.
-- **A look is one folder.** `web/src/looks` has Block world and Cherry blossoms so far. Each folder has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder and one more name in the list.
+- **A look is one folder.** `web/src/looks` has Block world, Cherry blossoms and Planets so far. Each folder has the colors, font, pieces, picture and how one page turns into the next. A new look is a new folder and one more name in the list.
 - **It shares a server with [Narrative Radar](https://github.com/MandoBug/narrative-radar).** Each one has its own namespace, database and memory limits, so one can't break the other.
 
 ## How a change gets to the server
@@ -109,4 +109,4 @@ kubectl create job --namespace chess --from cronjob/puzzles get-puzzles
 
 ## License
 
-GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans, Jersey 10 and Gabarito, all under the Open Font License. The [Lichess puzzles](https://database.lichess.org/#puzzles) are free for anyone to use (CC0).
+GPL-3.0, the same as Stockfish, the Python `chess` library and the [chessground](https://github.com/lichess-org/chessground) board this is built on. The fonts are Pixelify Sans, Jersey 10, Gabarito and Fredoka, all under the Open Font License. The [Lichess puzzles](https://database.lichess.org/#puzzles) are free for anyone to use (CC0).
