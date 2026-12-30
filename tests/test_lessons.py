@@ -116,6 +116,45 @@ def test_the_back_row_lesson_is_right_about_the_trade_and_the_pawn():
         assert board.is_checkmate() == checkmate
 
 
+def test_the_ladder_lesson_is_right_about_the_wall():
+    board = chess.Board(lessons.WALL)
+    board.push_uci("b1b7")
+    assert all(chess.square_rank(move.to_square) == 7 for move in board.legal_moves)
+    board.push_uci("e7e8")
+    assert board.board_fen() == chess.Board(lessons.LAST_ROW).board_fen()
+
+    too_close = chess.Board(lessons.TOO_CLOSE)
+    too_close.push(chess.Move.null())
+    assert chess.Move.from_uci("b7a6") in too_close.legal_moves
+
+
+def test_the_first_check_leaves_only_one_move():
+    board = chess.Board(lessons.NOT_YET)
+    board.push_uci("e2e8")
+    assert [move.uci() for move in board.legal_moves] == ["g8h7"]
+    board.push_uci("g8h7")
+    assert board.board_fen() == chess.Board(lessons.NOW).board_fen()
+
+
+@pytest.mark.parametrize(
+    ("position", "is_one"),
+    [
+        ("R3k3/1R6/8/8/8/8/8/6K1 b - - 0 1", True),
+        ("Q3k3/1R6/8/8/8/8/8/6K1 b - - 0 1", True),
+        # The same thing sideways, on the h file.
+        ("8/8/8/7k/8/8/6R1/1K5R b - - 0 1", True),
+        # His own pawns are the wall here, so it's the back row and not a ladder.
+        ("3R2k1/5ppp/8/8/8/8/8/6K1 b - - 0 1", False),
+        # My king is the wall here.
+        ("R3k3/8/4K3/8/8/8/8/8 b - - 0 1", False),
+    ],
+)
+def test_knows_a_ladder(position, is_one):
+    board = chess.Board(position)
+    assert board.is_checkmate()
+    assert lessons.is_a_ladder(board) == is_one
+
+
 # The puzzles
 
 

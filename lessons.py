@@ -44,6 +44,27 @@ def queen_next_to_king(board):
     )
 
 
+def is_a_ladder(board):
+    """One piece gives check along the edge, and a rook or queen makes a wall right next to it."""
+    king = board.king(board.turn)
+    for line_of in (chess.square_rank, chess.square_file):
+        edge = line_of(king)
+        if edge in (0, 7) and any(line_of(piece) == edge for piece in board.checkers()):
+            return any(
+                abs(line_of(piece) - edge) == 1 and is_needed(board, piece)
+                for kind in (chess.ROOK, chess.QUEEN)
+                for piece in board.pieces(kind, not board.turn)
+            )
+    return False
+
+
+def is_needed(board, piece):
+    """Take this piece off the board. Would the king get away?"""
+    without = board.copy()
+    without.remove_piece_at(piece)
+    return not without.is_checkmate()
+
+
 # My queen has four checks here, and only one of them is checkmate.
 FOUR_CHECKS = "6k1/3Q1ppp/8/b3N3/8/8/5PPP/6K1 w - - 0 1"
 
@@ -57,6 +78,15 @@ OPEN_ROW = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"
 GUARDED_ROW = "r5k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1"
 AFTER_THE_TRADE = "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"
 MY_OWN_ROW = "3r2k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1"
+
+# Two rooks chase the king to the edge, one row at a time.
+WALL = "8/4k3/R7/8/8/8/8/1R4K1 w - - 0 1"
+LAST_ROW = "4k3/1R6/R7/8/8/8/8/6K1 w - - 0 1"
+TOO_CLOSE = "8/1k6/R7/7R/8/8/8/6K1 w - - 0 1"
+
+# No checkmate yet, but queen to e8 leaves the king one move. Then the board after it.
+NOT_YET = "1b4k1/p5p1/8/R7/8/8/4QPPP/6K1 w - - 0 1"
+NOW = "1b2Q3/p5pk/8/R7/8/8/5PPP/6K1 w - - 2 2"
 
 LESSONS = {
     "every-check": Lesson(
@@ -173,6 +203,68 @@ LESSONS = {
                 MY_OWN_ROW,
                 move="h2h3",
                 arrows="d8d1 g1h2",
+            ),
+        ],
+    ),
+    "ladder": Lesson(
+        name="The ladder",
+        remember="One piece is the wall, the other gives check.",
+        theme="mate",
+        fits=is_a_ladder,
+        cards=[
+            Card(
+                "One rook makes a wall.",
+                "Your rook on a6 covers its whole row, so the king can't cross it.",
+                WALL,
+                arrows="a6h6",
+            ),
+            Card(
+                "The other one gives check.",
+                "Rook to b7. He can't go down because of the wall, so he has to step back.",
+                WALL,
+                move="b1b7",
+                arrows="a6h6 b7h7",
+            ),
+            Card(
+                "Now they swap jobs.",
+                "The rook on b7 is the wall now. Rook to a8 is checkmate, because he has no rows left.",
+                LAST_ROW,
+                move="a6a8",
+                arrows="b7h7 a8h8",
+            ),
+            Card(
+                "If he gets close, move far away.",
+                "He was about to take your rook. Slide it along the same row, and the wall still stands.",
+                TOO_CLOSE,
+                move="a6g6",
+                arrows="g6a6",
+            ),
+        ],
+    ),
+    "checkmate-in-2": Lesson(
+        name="Checkmate in 2",
+        remember="Find a check that leaves him one move, then look again.",
+        theme="mateIn2",
+        cards=[
+            Card(
+                "No checkmate yet?",
+                "Then look for a check that leaves him only one move. Then you know what he plays.",
+                NOT_YET,
+                arrows="e2e8",
+            ),
+            Card(
+                "Queen to e8.",
+                "He can only go to h7. So look at that board in your head, before you move your queen.",
+                NOT_YET,
+                move="e2e8",
+                arrows="g8h7",
+            ),
+            Card(
+                "Now look at every check again.",
+                "Rook to h5 is checkmate. Your queen covers his way back, and your rook covers h6.",
+                NOW,
+                move="a5h5",
+                arrows="e8g8 e8g6 h5h6",
             ),
         ],
     ),
