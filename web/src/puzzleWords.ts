@@ -1,6 +1,6 @@
 // What the puzzles page says at each step.
 
-import type { Puzzle, PuzzleAnswer, Why } from './api'
+import type { Lesson, Puzzle, PuzzleAnswer, Why } from './api'
 import { gameInWords, PLAYING_AROUND, positionAfter, whoseTurn } from './explore'
 import { themeInWords } from './themes'
 import { afterWrongTry, moveInWords, theirMoveInWords } from './words'
@@ -23,8 +23,16 @@ export type PuzzleStep =
 const COMES_BACK = 'You get this one again in a few days.'
 
 /** The moves on the board start with theirs, then mine, then theirs again. */
-export function puzzleInWords(step: PuzzleStep, puzzle: Puzzle | null, moves: string[]) {
+export function puzzleInWords(
+  step: PuzzleStep,
+  puzzle: Puzzle | null,
+  moves: string[],
+  lesson?: Lesson,
+) {
   if (step.name === 'loading') return { title: 'Getting a puzzle.', detail: '' }
+  if (step.name === 'no puzzles' && lesson) {
+    return { title: 'No more puzzles here.', detail: 'You did all the ones that fit this lesson.' }
+  }
   if (step.name === 'no puzzles') {
     return { title: 'No puzzles yet.', detail: 'Your server is still getting them from Lichess.' }
   }
@@ -36,11 +44,11 @@ export function puzzleInWords(step: PuzzleStep, puzzle: Puzzle | null, moves: st
     case 'their turn':
     case 'my turn':
     case 'checking':
-      return moves.length < 2 ? start(puzzle) : keepGoing(puzzle, moves)
+      return moves.length < 2 ? start(puzzle, lesson) : keepGoing(puzzle, moves)
     case 'wrong':
       return { title: 'Not that one. Try again.', detail: afterWrongTry(step.problem) }
     case 'solved':
-      return solved(puzzle, step.answer)
+      return lesson ? solvedInLesson(lesson, step.answer) : solved(puzzle, step.answer)
     case 'shown':
       return {
         title: 'Here’s how it goes.',
@@ -59,15 +67,16 @@ export function puzzleInWords(step: PuzzleStep, puzzle: Puzzle | null, moves: st
 export const mySide = (puzzle: Puzzle) =>
   whoseTurn(positionAfter(puzzle.position, [puzzle.their_move]))
 
-function start(puzzle: Puzzle) {
+function start(puzzle: Puzzle, lesson?: Lesson) {
   const now = positionAfter(puzzle.position, [puzzle.their_move])
   const { moves_to_find: count } = puzzle
   const toFind = count === 1 ? 'There’s 1 move to find.' : `There are ${count} moves to find.`
+  const me = `You’re ${mySide(puzzle) === 'w' ? 'white' : 'black'}.`
   return {
     title: `${theirMoveInWords(now, puzzle.their_move)} What’s your best move?`,
     detail: puzzle.seen_before
       ? `You missed this one before. ${toFind}`
-      : `You’re ${mySide(puzzle) === 'w' ? 'white' : 'black'}. ${toFind}`,
+      : `${me} ${lesson?.remember ?? toFind}`,
   }
 }
 
@@ -98,6 +107,17 @@ function solved(puzzle: Puzzle, answer: PuzzleAnswer) {
   // An easy one can be worth less than 1 point.
   const level = up > 0 ? `Your level went up ${up}, to ${answer.level}.` : `Your level is ${answer.level}.`
   return { title: 'You got it.', detail: together(theme, level) }
+}
+
+/** Lessons don't move my level, so this says how far I am instead. */
+function solvedInLesson({ to_find }: Lesson, { first_try, found }: PuzzleAnswer) {
+  if (!first_try) return { title: 'There it is.', detail: COMES_BACK }
+  if (found! < to_find) return { title: 'You got it.', detail: `That’s ${found} of ${to_find}.` }
+  if (found! > to_find) return { title: 'You got it.', detail: 'You already finished this lesson.' }
+  return {
+    title: `That’s all ${to_find}. Lesson done.`,
+    detail: 'Look for this in your next game. You can also keep going here.',
+  }
 }
 
 /** Some puzzles have no theme I explain, and then only the second part is left. */

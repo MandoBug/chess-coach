@@ -1,7 +1,8 @@
-"""Pick the next puzzle, check my moves, and keep track of my level."""
+"""Pick the next puzzle, check my moves, and keep track of my level and my lessons."""
 
 import chess
 
+import lessons
 import why
 from bugs import DAY_TRIED, TODAY, is_possible
 
@@ -14,22 +15,32 @@ BIGGEST_STEP = 40
 # Short ones only, while I'm learning. This many moves of mine at most.
 LONGEST = 4
 
+# A lesson gives me puzzles this much easier, so I can think about the new idea.
+EASIER = 100
+
 # A puzzle I missed comes back after this many days, until I get it on my first try.
 COMES_BACK_AFTER = 3
 
 # My first try at each puzzle on each day, just like with bugs.
 FIRST_TRIES = f"""
-    SELECT DISTINCT ON (puzzle_id, {DAY_TRIED}) puzzle_id, {DAY_TRIED} AS day, good
+    SELECT DISTINCT ON (puzzle_id, {DAY_TRIED}) puzzle_id, {DAY_TRIED} AS day, good, lesson
     FROM puzzle_tries
     ORDER BY puzzle_id, {DAY_TRIED}, tried_at, id
 """
 
 
-def next_puzzle(db):
-    """Return one I missed a few days ago, or else a new one near my level."""
+def next_puzzle(db, lesson=None):
+    """Return one I missed a few days ago, or else a new one near my level.
+
+    In a lesson it's always a new one that fits the lesson.
+    """
     level = my_level(db)
-    missed = find_missed(db)
-    puzzle = missed or find_new(db, level)
+    if lesson:
+        missed = None
+        puzzle = find_new(db, level - EASIER, lessons.LESSONS[lesson].theme)
+    else:
+        missed = find_missed(db)
+        puzzle = missed or find_new(db, level)
     if puzzle is None:
         return None
     id, position, moves = puzzle
@@ -62,8 +73,8 @@ def find_missed(db):
     ).fetchone()
 
 
-def find_new(db, level):
-    """Pick any puzzle close to my level that I never tried.
+def find_new(db, level, theme=None):
+    """Pick any puzzle close to this level that I never tried.
 
     The board always promotes to a queen, so skip the ones that need another piece.
     """
@@ -73,10 +84,11 @@ def find_new(db, level):
         WHERE id NOT IN (SELECT puzzle_id FROM puzzle_tries)
           AND cardinality(moves) <= 2 * %s
           AND NOT 'underPromotion' = ANY(themes)
+          AND (%s::text IS NULL OR %s = ANY(themes))
         ORDER BY abs(rating - %s) / 50, random()
         LIMIT 1
         """,
-        [LONGEST, level],
+        [LONGEST, theme, theme, level],
     ).fetchone()
 
 
@@ -84,6 +96,7 @@ def my_level(db):
     """Go through the first time I saw each puzzle, and move my level up or down each time.
 
     A hard puzzle moves me up more when I get it, and an easy one moves me down more when I miss.
+    Lessons don't count, because they tell me what to look for.
     """
     level = START_LEVEL
     for good, rating in db.execute(
@@ -91,6 +104,7 @@ def my_level(db):
         SELECT good, rating FROM (
             SELECT DISTINCT ON (puzzle_id) * FROM puzzle_tries ORDER BY puzzle_id, tried_at, id
         ) AS first_times
+        WHERE lesson IS NULL
         ORDER BY tried_at, id
         """
     ):
@@ -99,7 +113,7 @@ def my_level(db):
     return round(level)
 
 
-def try_moves(db, puzzle_id, my_moves):
+def try_moves(db, puzzle_id, my_moves, lesson=None):
     """Check my newest move. Return None if there is no such puzzle or move.
 
     The page sends all my moves so far, so the server has nothing to remember in between.
@@ -124,8 +138,8 @@ def try_moves(db, puzzle_id, my_moves):
     done = checkmate or (good and turn == len(answers) - 1)
     if done or not good:
         db.execute(
-            "INSERT INTO puzzle_tries (puzzle_id, rating, good) VALUES (%s, %s, %s)",
-            [puzzle_id, rating, good],
+            "INSERT INTO puzzle_tries (puzzle_id, rating, good, lesson) VALUES (%s, %s, %s, %s)",
+            [puzzle_id, rating, good, lesson],
         )
     played = [*moves[: 1 + 2 * turn], newest]
     return {
@@ -138,7 +152,37 @@ def try_moves(db, puzzle_id, my_moves):
         "themes": themes if done else None,
         "first_try": got_it_first_try(db, puzzle_id) if done else None,
         "level": my_level(db),
+        "found": count_found(db).get(lesson, 0) if lesson else None,
     }
+
+
+def my_lessons(db):
+    """List every lesson, and how many of its puzzles I got right on the first try."""
+    found = count_found(db)
+    return [
+        {"id": id, "name": lesson.name, "found": found.get(id, 0), "to_find": lessons.TO_FIND}
+        for id, lesson in lessons.LESSONS.items()
+    ]
+
+
+def one_lesson(db, id):
+    """Return a lesson with its boards, or None if there is no such lesson."""
+    if id not in lessons.LESSONS:
+        return None
+    return {**lessons.show(id), "found": count_found(db).get(id, 0)}
+
+
+def count_found(db):
+    """Count the puzzles I got right on the first try in each lesson, like {"every-check": 3}."""
+    return dict(
+        db.execute(
+            f"""
+            SELECT lesson, count(DISTINCT puzzle_id) FROM ({FIRST_TRIES}) AS first_tries
+            WHERE good AND lesson IS NOT NULL
+            GROUP BY lesson
+            """
+        ).fetchall()
+    )
 
 
 def show_me(db, puzzle_id):

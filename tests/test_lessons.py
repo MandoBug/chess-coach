@@ -1,0 +1,137 @@
+"""Every word in a lesson has to be true on its board, and a lesson has to pick the right puzzles."""
+
+import chess
+import pytest
+from fastapi.testclient import TestClient
+
+import api
+import lessons
+from checkmate import show_checkmate
+
+ALL_CARDS = [
+    pytest.param(card, id=f"{id}-{number}")
+    for id, lesson in lessons.LESSONS.items()
+    for number, card in enumerate(lesson.cards, start=1)
+]
+
+# After h7h6, queen takes g7 is checkmate.
+MATE_IN_1 = ("6k1/5ppp/5PQ1/8/8/8/8/4R1K1 b - - 0 1", ["h7h6", "g6g7"])
+A_FORK = ("q3k3/1p6/8/3N4/8/8/8/4K3 b - - 0 1", ["b7b6", "d5c7"])
+
+
+@pytest.fixture
+def page(db):
+    api.app.dependency_overrides[api.open_database] = lambda: db
+    yield TestClient(api.app)
+    api.app.dependency_overrides.clear()
+
+
+def add_puzzle(db, id, puzzle=MATE_IN_1, rating=500, themes=("mateIn1",)):
+    position, moves = puzzle
+    db.execute(
+        "INSERT INTO puzzles VALUES (%s, %s, %s, %s, %s)",
+        [id, position, moves, rating, list(themes)],
+    )
+
+
+def next_id(page, lesson="every-check"):
+    puzzle = page.get("/puzzles/next", params={"lesson": lesson}).json()["puzzle"]
+    return puzzle and puzzle["id"]
+
+
+def play(page, id, move, lesson="every-check"):
+    answer = page.post(f"/puzzles/{id}/moves", json={"moves": [move], "lesson": lesson})
+    return answer.json()
+
+
+# The boards and the words
+
+
+@pytest.mark.parametrize("card", ALL_CARDS)
+def test_every_board_is_possible_and_every_arrow_too(card):
+    board = chess.Board(card.position)
+    assert board.is_valid()
+    if card.move:
+        board.push(board.parse_uci(card.move))  # Fails if the move is not allowed.
+    # Also look past the king, since he can't get away from a rook by stepping back.
+    no_king = board.copy()
+    no_king.remove_piece_at(board.king(board.turn))
+    for arrow in card.arrows.split():
+        start, end = chess.parse_square(arrow[:2]), chess.parse_square(arrow[2:])
+        assert end in board.attacks(start) | no_king.attacks(start)
+
+
+@pytest.mark.parametrize("card", ALL_CARDS)
+def test_the_words_fit_on_a_phone(card):
+    assert len(card.words) <= 145
+
+
+def test_there_are_four_checks_and_the_first_three_have_a_way_out():
+    board = chess.Board(lessons.FOUR_CHECKS)
+    checks = {move.uci() for move in board.legal_moves if board.gives_check(move)}
+    first, blocked, taken, runs, checkmate = lessons.LESSONS["every-check"].cards
+    assert checks == set(first.arrows.split())
+    assert checks == {blocked.move, taken.move, runs.move, checkmate.move}
+
+    # In the first three, the arrow is the only thing they can do.
+    for card in (blocked, taken, runs):
+        after = board.copy()
+        after.push_uci(card.move)
+        assert [answer.uci() for answer in after.legal_moves] == [card.arrows]
+
+    board.push_uci(checkmate.move)
+    assert board.is_checkmate()
+    assert checkmate.arrows.split() == show_checkmate(board)
+
+
+# The puzzles
+
+
+def test_only_gives_puzzles_that_fit(page, db):
+    add_puzzle(db, "fork1", A_FORK, themes=["fork"])
+    assert next_id(page) is None
+    add_puzzle(db, "mate1")
+    assert next_id(page) == "mate1"
+
+
+def test_they_are_a_bit_easier_than_my_level(page, db):
+    add_puzzle(db, "hard1", rating=600)
+    add_puzzle(db, "easy1", rating=500)
+    assert next_id(page) == "easy1"
+
+
+def test_only_a_right_first_try_counts(page, db):
+    add_puzzle(db, "mate1")
+    add_puzzle(db, "mate2")
+    assert play(page, "mate1", "g6g7")["found"] == 1
+
+    assert play(page, "mate2", "g6g5")["found"] == 1
+    assert play(page, "mate2", "g6g7")["found"] == 1
+    [lesson, *_] = page.get("/lessons").json()["lessons"]
+    assert (lesson["id"], lesson["found"], lesson["to_find"]) == ("every-check", 1, 5)
+    assert page.get("/lessons/every-check").json()["found"] == 1
+
+
+def test_lessons_do_not_move_my_level(page, db):
+    add_puzzle(db, "mate1")
+    add_puzzle(db, "mate2")
+    assert play(page, "mate1", "g6g7")["level"] == 600
+    normal = play(page, "mate2", "g6g7", lesson=None)
+    assert normal["level"] > 600
+    assert normal["found"] is None
+
+
+def test_one_i_missed_in_a_lesson_comes_back_later(page, db):
+    add_puzzle(db, "mate1")
+    play(page, "mate1", "g6g5")
+    assert next_id(page) is None  # Not in the lesson. It's always new ones there.
+    db.execute("UPDATE puzzle_tries SET tried_at = tried_at - interval '3 days'")
+    puzzle = page.get("/puzzles/next").json()["puzzle"]
+    assert (puzzle["id"], puzzle["seen_before"]) == ("mate1", True)
+
+
+def test_there_is_no_such_lesson(page, db):
+    assert page.get("/lessons/juggling").status_code == 404
+    assert page.get("/puzzles/next", params={"lesson": "juggling"}).status_code == 422
+    answer = page.post("/puzzles/mate1/moves", json={"moves": ["g6g7"], "lesson": "juggling"})
+    assert answer.status_code == 422

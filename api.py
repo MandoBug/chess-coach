@@ -7,13 +7,14 @@ import httpx2
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 import bugs
 import danger
 import database
 import getter
 import insights
+import lessons
 import practice
 import review
 import settings
@@ -49,10 +50,21 @@ class Try(BaseModel):
     move: str
 
 
+def is_a_lesson(id):
+    if id is not None and id not in lessons.LESSONS:
+        raise ValueError("There is no such lesson.")
+    return id
+
+
+# The lesson I'm in, or nothing if I'm just doing puzzles.
+InLesson = Annotated[str | None, AfterValidator(is_a_lesson)]
+
+
 class Moves(BaseModel):
     """All my moves in a puzzle so far. The last one is new."""
 
     moves: list[str] = Field(min_length=1, max_length=50)
+    lesson: InLesson = None
 
 
 class DangerBoard(BaseModel):
@@ -129,15 +141,15 @@ def show_me(bug_id: int, db: Database):
 
 
 @app.get("/puzzles/next")
-def get_next_puzzle(db: Database):
-    """Give me a puzzle near my level. The answer is never in here."""
-    return {"puzzle": practice.next_puzzle(db)}
+def get_next_puzzle(db: Database, lesson: InLesson = None):
+    """Give me a puzzle near my level, or one for a lesson. The answer is never in here."""
+    return {"puzzle": practice.next_puzzle(db, lesson)}
 
 
 @app.post("/puzzles/{puzzle_id}/moves")
 def try_puzzle(puzzle_id: str, tried: Moves, db: Database):
     """Check my newest move, and play their reply if there is more to find."""
-    answer = practice.try_moves(db, puzzle_id, tried.moves)
+    answer = practice.try_moves(db, puzzle_id, tried.moves, tried.lesson)
     if answer is None:
         raise HTTPException(404, "No such puzzle, or that move is not possible.")
     return answer
@@ -150,6 +162,21 @@ def show_puzzle(puzzle_id: str, db: Database):
     if answer is None:
         raise HTTPException(409, "Try it first.")
     return answer
+
+
+@app.get("/lessons")
+def get_lessons(db: Database):
+    """List the lessons, and how far I am in each."""
+    return {"lessons": practice.my_lessons(db), "level": practice.my_level(db)}
+
+
+@app.get("/lessons/{lesson_id}")
+def get_lesson(lesson_id: str, db: Database):
+    """Give me the boards and the words of one lesson."""
+    lesson = practice.one_lesson(db, lesson_id)
+    if lesson is None:
+        raise HTTPException(404, "There is no such lesson.")
+    return lesson
 
 
 @app.get("/danger/next")
