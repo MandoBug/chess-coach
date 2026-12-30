@@ -18,6 +18,9 @@ LONGEST = 4
 # A lesson gives me puzzles this much easier, so I can think about the new idea.
 EASIER = 100
 
+# How many puzzles to look at when a lesson needs a certain kind of last board.
+LOOK_THROUGH = 5000
+
 # A puzzle I missed comes back after this many days, until I get it on my first try.
 COMES_BACK_AFTER = 3
 
@@ -37,7 +40,8 @@ def next_puzzle(db, lesson=None):
     level = my_level(db)
     if lesson:
         missed = None
-        puzzle = find_new(db, level - EASIER, lessons.LESSONS[lesson].theme)
+        kind = lessons.LESSONS[lesson]
+        puzzle = find_new(db, level - EASIER, kind.theme, kind.fits)
     else:
         missed = find_missed(db)
         puzzle = missed or find_new(db, level)
@@ -73,12 +77,12 @@ def find_missed(db):
     ).fetchone()
 
 
-def find_new(db, level, theme=None):
+def find_new(db, level, theme=None, fits=None):
     """Pick any puzzle close to this level that I never tried.
 
     The board always promotes to a queen, so skip the ones that need another piece.
     """
-    return db.execute(
+    rows = db.execute(
         """
         SELECT id, position, moves FROM puzzles
         WHERE id NOT IN (SELECT puzzle_id FROM puzzle_tries)
@@ -86,10 +90,14 @@ def find_new(db, level, theme=None):
           AND NOT 'underPromotion' = ANY(themes)
           AND (%s::text IS NULL OR %s = ANY(themes))
         ORDER BY abs(rating - %s) / 50, random()
-        LIMIT 1
+        LIMIT %s
         """,
-        [LONGEST, theme, theme, level],
-    ).fetchone()
+        [LONGEST, theme, theme, level, LOOK_THROUGH if fits else 1],
+    )
+    for id, position, moves in rows:
+        if fits is None or fits(board_after(position, moves)):
+            return id, position, moves
+    return None
 
 
 def my_level(db):
