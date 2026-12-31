@@ -43,11 +43,9 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
       </div>
       {/* The warm-up and the lessons start over every time I pick them. */}
       {isOpen('warm-up') && (
-        <div className="content">
-          <WarmUp open={open} look={look}>
-            {menuButton}
-          </WarmUp>
-        </div>
+        <WarmUp open={open} look={look}>
+          {menuButton}
+        </WarmUp>
       )}
       {!inMenu && isLesson && (
         <div className="content">

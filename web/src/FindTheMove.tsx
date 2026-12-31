@@ -114,9 +114,10 @@ export function FindTheMove({ open, look, lesson, warmUp, children }: Props) {
     }
   }
 
+  // After the last part of a warm-up this gets one puzzle too many, and I never see it.
   const goOn = () => {
     warmUp?.onNext()
-    if (!warmUp?.isLast) void loadNextPuzzle()
+    void loadNextPuzzle()
   }
 
   const { title, detail } = puzzleInWords(step, puzzle, moves, lesson, Boolean(warmUp))
@@ -170,7 +171,10 @@ export function FindTheMove({ open, look, lesson, warmUp, children }: Props) {
             </ExploreButtons>
           )}
           {step.name === 'no server' && <button onClick={step.tryAgain}>Try again</button>}
-          {step.name === 'no puzzles' && <button onClick={loadNextPuzzle}>Try again</button>}
+          {step.name === 'no puzzles' && !warmUp && (
+            <button onClick={loadNextPuzzle}>Try again</button>
+          )}
+          {step.name === 'no puzzles' && warmUp && nextPuzzle}
         </>
       }
     >
