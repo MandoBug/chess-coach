@@ -84,6 +84,14 @@ test('in a lesson it reminds me of the idea, and says how far I am', () => {
   expect(after({ found: 2, first_try: false }).title).toBe('There it is.')
 })
 
+test('the warm-up says nothing about my level', () => {
+  const after = (answer: Partial<PuzzleAnswer>) =>
+    puzzleInWords(solved(answer), PUZZLE, LINE, undefined, true)
+  expect(after({}).title).toBe('You got it.')
+  expect(after({}).detail).not.toContain('level')
+  expect(after({ first_try: false }).detail).toContain('You get this one again in a few days.')
+})
+
 test('explains the most useful theme, or none', () => {
   expect(themeInWords(['short', 'fork', 'backRankMate'])).toContain('back rank')
   expect(themeInWords(['short', 'middlegame'])).toBe('')

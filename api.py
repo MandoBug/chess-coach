@@ -51,12 +51,12 @@ class Try(BaseModel):
 
 
 def is_a_lesson(id):
-    if id is not None and id not in lessons.LESSONS:
+    if id not in (None, practice.WARM_UP, *lessons.LESSONS):
         raise ValueError("There is no such lesson.")
     return id
 
 
-# The lesson I'm in, or nothing if I'm just doing puzzles.
+# The lesson I'm in, or "warm-up", or nothing if I'm just doing puzzles.
 InLesson = Annotated[str | None, AfterValidator(is_a_lesson)]
 
 
@@ -142,7 +142,7 @@ def show_me(bug_id: int, db: Database):
 
 @app.get("/puzzles/next")
 def get_next_puzzle(db: Database, lesson: InLesson = None):
-    """Give me a puzzle near my level, or one for a lesson. The answer is never in here."""
+    """Give me a puzzle near my level, or one for a lesson or the warm-up. Never the answer."""
     return {"puzzle": practice.next_puzzle(db, lesson)}
 
 

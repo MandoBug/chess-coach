@@ -5,18 +5,14 @@ import type { Look } from './looks'
 import { OneLesson } from './OneLesson'
 import { type Practice, PracticeMenu } from './PracticeMenu'
 import { SpotTheDanger } from './SpotTheDanger'
+import { WarmUp } from './WarmUp'
 
 /** All the ways to practice, and a menu to pick one. */
 export function Puzzles({ open, look }: { open: boolean; look: Look }) {
   const [practice, setPractice] = useState<Practice>('puzzles')
   const [inMenu, setInMenu] = useState(false)
-  // Picking a lesson always starts it from its first board, even if it's the same one again.
-  const [lesson, setLesson] = useState({ id: '', visit: 0 })
 
   const pick = (practice: Practice) => {
-    if (practice !== 'puzzles' && practice !== 'danger') {
-      setLesson({ id: practice, visit: lesson.visit + 1 })
-    }
     setPractice(practice)
     setInMenu(false)
   }
@@ -26,14 +22,15 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
       All practice
     </button>
   )
-  // Only one is on the screen. The others are hidden and wait for me.
   const isOpen = (name: Practice) => !inMenu && practice === name
+  const isLesson = !['warm-up', 'puzzles', 'danger'].includes(practice)
 
   return (
     <>
       <div className="content" hidden={!inMenu}>
         <PracticeMenu open={open && inMenu} onPick={pick} />
       </div>
+      {/* These two are only hidden, so the board I was on waits for me. */}
       <div className="content" hidden={!isOpen('puzzles')}>
         <FindTheMove open={open && isOpen('puzzles')} look={look}>
           {menuButton}
@@ -44,15 +41,17 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
           {menuButton}
         </SpotTheDanger>
       </div>
-      {lesson.id && (
-        <div className="content" hidden={!isOpen(lesson.id)}>
-          <OneLesson
-            key={lesson.visit}
-            id={lesson.id}
-            open={open && isOpen(lesson.id)}
-            look={look}
-            onLeave={openMenu}
-          >
+      {/* The warm-up and the lessons start over every time I pick them. */}
+      {isOpen('warm-up') && (
+        <div className="content">
+          <WarmUp open={open} look={look}>
+            {menuButton}
+          </WarmUp>
+        </div>
+      )}
+      {!inMenu && isLesson && (
+        <div className="content">
+          <OneLesson id={practice} open={open} look={look} onLeave={openMenu}>
             {menuButton}
           </OneLesson>
         </div>
