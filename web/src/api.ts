@@ -213,6 +213,9 @@ export const getInsights = () => ask<Insights>('/insights')
 
 export const getBug = (id: number) => ask<NextBug>(`/bugs/${id}`)
 
+/** One I already fixed, for the warm-up. */
+export const getFixedBug = () => ask<NextBug>('/bugs/warm-up')
+
 export const getNextBug = () => ask<NextBug>('/bugs/next')
 
 /** How many bugs I fixed so far. The picture grows with this. */

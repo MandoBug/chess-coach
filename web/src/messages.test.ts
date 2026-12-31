@@ -46,3 +46,13 @@ test('failing the check costs the ring, and finding it after that does not count
 test('a wrong try on any other bug costs nothing', () => {
   expect(afterWrong(bug, 2)).toMatch('capture')
 })
+
+test('a fixed bug in the warm-up never sounds like it can open again', () => {
+  const safe: Bug = { ...bug, times_solved: 3 }
+  expect(whatToSay({ name: 'my turn', canShowMe: false }, safe, words).detail).toMatch('before')
+  expect(afterRight(safe, 3)).toBe('You fixed this one, and you still see it.')
+  const strikes = { ...answer(false, 3), can_show_me: true }
+  expect(whatToSay({ name: 'wrong', answer: strikes }, safe, words).detail).not.toMatch('tomorrow')
+  const shown = whatToSay({ name: 'shown', goodMoves: ['d8h4'], why: null }, safe, words)
+  expect(shown.detail).toMatch('still fixed')
+})

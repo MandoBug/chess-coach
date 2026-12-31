@@ -37,6 +37,20 @@ def next_bug(db):
     return None
 
 
+def fixed_bug(db):
+    """Return a fixed bug for my warm-up, the one I haven't seen for the longest time.
+
+    Never one that is due for its check. A wrong try there would open it again,
+    and that's not what I need right before a game.
+    """
+    today = db.execute(f"SELECT {TODAY}").fetchone()[0]
+    progress = all_progress(db)
+    for (bug_id,) in db.execute("SELECT bug_id FROM solves GROUP BY bug_id ORDER BY max(id)"):
+        if not progress[bug_id].is_due(today):
+            return one_bug(db, bug_id)
+    return None
+
+
 def one_bug(db, bug_id):
     """Return everything the page needs to show a bug, but never the answer."""
     bug = db.execute(
