@@ -75,6 +75,19 @@ export interface Stats {
   games: RatedGame[]
 }
 
+/** How many games, and how many of them I won. */
+export interface Wins {
+  games: number
+  won: number
+}
+
+/** My games since my first warm-up, with one right before and without. */
+export interface WarmUps {
+  warm_ups: number
+  with_one: Wins
+  without_one: Wins
+}
+
 /** A puzzle from Lichess. It starts with their move, and then I have to answer. */
 export interface Puzzle {
   id: string
@@ -215,6 +228,9 @@ export const getBug = (id: number) => ask<NextBug>(`/bugs/${id}`)
 
 /** One I already fixed, for the warm-up. */
 export const getFixedBug = () => ask<NextBug>('/bugs/warm-up')
+
+/** Save that I finished a warm-up. */
+export const finishWarmUp = () => ask<WarmUps>('/warm-ups', {})
 
 export const getNextBug = () => ask<NextBug>('/bugs/next')
 

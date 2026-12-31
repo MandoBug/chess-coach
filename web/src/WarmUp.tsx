@@ -4,8 +4,8 @@ import { type Bug, getFixedBug } from './api'
 import { FindTheMove } from './FindTheMove'
 import { FixBugs } from './FixBugs'
 import type { Look } from './looks'
-import { Page } from './Page'
 import { SpotTheDanger } from './SpotTheDanger'
+import { WarmedUp } from './WarmedUp'
 
 // First a few easy puzzles, then one board where something is in danger, then a bug I fixed.
 const PUZZLES = 3
@@ -37,20 +37,7 @@ export function WarmUp({ open, look, children }: Props) {
   if (at === total) {
     return (
       <div className="content">
-        <Page
-          title="You’re warmed up. Go play."
-          detail="Before each move, look at every check, and at what they can take."
-          actions={
-            <div className="buttons">
-              {children}
-              <button onClick={() => window.open('https://www.chess.com/play/online')}>
-                Chess.com
-              </button>
-            </div>
-          }
-        >
-          <div />
-        </Page>
+        <WarmedUp>{children}</WarmedUp>
       </div>
     )
   }

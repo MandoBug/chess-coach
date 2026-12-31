@@ -19,6 +19,7 @@ import practice
 import review
 import settings
 import stats
+import warmups
 
 app = FastAPI(title="Chess Coach")
 
@@ -168,6 +169,13 @@ def show_puzzle(puzzle_id: str, db: Database):
     if answer is None:
         raise HTTPException(409, "Try it first.")
     return answer
+
+
+@app.post("/warm-ups")
+def finish_warm_up(db: Database):
+    """Save that I warmed up, and show me how my games go with and without one."""
+    warmups.save(db)
+    return warmups.compare(db)
 
 
 @app.get("/lessons")

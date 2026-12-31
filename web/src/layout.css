@@ -397,6 +397,24 @@ a:focus-visible,
   color: var(--quiet-text);
 }
 
+/* How my games go with a warm-up and without one. */
+.warm-ups {
+  width: calc(100% - 48px);
+  margin-inline: 24px;
+  border-collapse: collapse;
+  font-size: clamp(18px, 3.4cqw, 24px);
+}
+
+.warm-ups td {
+  padding: 0.8em 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--quiet-text) 30%, transparent);
+}
+
+.warm-ups td + td {
+  color: var(--quiet-text);
+  text-align: right;
+}
+
 .stats table {
   width: 100%;
   border-collapse: collapse;
