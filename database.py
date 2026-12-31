@@ -103,6 +103,12 @@ CREATE TABLE IF NOT EXISTS danger_taps (
     tapped_at       timestamptz NOT NULL DEFAULT now()
 );
 
+-- Every warm-up I finished.
+CREATE TABLE IF NOT EXISTS warm_ups (
+    id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    finished_at     timestamptz NOT NULL DEFAULT now()
+);
+
 -- What I picked in the app. One row for each thing I can pick.
 CREATE TABLE IF NOT EXISTS settings (
     name            text PRIMARY KEY,
