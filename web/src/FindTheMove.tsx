@@ -7,6 +7,7 @@ import { positionAfter } from './explore'
 import type { Look } from './looks'
 import { Page } from './Page'
 import { mySide, type PuzzleStep, puzzleInWords } from './puzzleWords'
+import type { WarmUpPart } from './WarmUp'
 
 /** How long I get to see my own move before they answer. */
 const THEY_THINK = 550
@@ -16,12 +17,14 @@ interface Props {
   look: Look
   /** Only puzzles for this lesson. Without one, it's anything near my level. */
   lesson?: Lesson
+  /** Easy ones, as a part of my warm-up. */
+  warmUp?: WarmUpPart
   /** The button that goes to the other kinds of practice. */
-  children: ReactNode
+  children?: ReactNode
 }
 
 /** Puzzles other people got from real games. */
-export function FindTheMove({ open, look, lesson, children }: Props) {
+export function FindTheMove({ open, look, lesson, warmUp, children }: Props) {
   const { Progress } = look
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [step, setStep] = useState<PuzzleStep>({ name: 'loading' })
@@ -30,7 +33,7 @@ export function FindTheMove({ open, look, lesson, children }: Props) {
   const [level, setLevel] = useState(0)
   const [found, setFound] = useState(lesson?.found ?? 0)
   const [resets, setResets] = useState(0)
-  const lessonId = lesson?.id
+  const lessonId = warmUp ? 'warm-up' : lesson?.id
 
   const loadNextPuzzle = useCallback(async () => {
     try {
@@ -111,11 +114,20 @@ export function FindTheMove({ open, look, lesson, children }: Props) {
     }
   }
 
-  const { title, detail } = puzzleInWords(step, puzzle, moves, lesson)
+  const goOn = () => {
+    warmUp?.onNext()
+    if (!warmUp?.isLast) void loadNextPuzzle()
+  }
+
+  const { title, detail } = puzzleInWords(step, puzzle, moves, lesson, Boolean(warmUp))
   const done = step.name === 'solved' || step.name === 'shown'
   const onBoard = movesOnBoard(step, moves)
   const showCard = (at: number) => setStep(cardOrExplore(step, at))
-  const nextPuzzle = <button onClick={loadNextPuzzle}>Next puzzle</button>
+  const nextPuzzle = <button onClick={goOn}>{warmUp ? 'Next' : 'Next puzzle'}</button>
+  // In a lesson or a warm-up, it shows how far I am in the whole thing.
+  const whole = lesson
+    ? { solved: Math.min(found, lesson.to_find), total: lesson.to_find }
+    : warmUp && { solved: warmUp.at, total: warmUp.total }
 
   return (
     <Page
@@ -123,16 +135,16 @@ export function FindTheMove({ open, look, lesson, children }: Props) {
       detail={detail}
       actions={
         <>
-          {puzzle && !lesson && step.name !== 'cards' && step.name !== 'exploring' && (
+          {puzzle && !whole && step.name !== 'cards' && step.name !== 'exploring' && (
             <div className="progress">
               <Progress solved={countFound(step, puzzle, moves)} total={puzzle.moves_to_find} />
               {!done && <span>Level {level}</span>}
             </div>
           )}
           {/* Once I'm done, the words say it instead. Five of these don't fit next to two buttons. */}
-          {puzzle && lesson && !done && step.name !== 'cards' && step.name !== 'exploring' && (
+          {puzzle && whole && !done && step.name !== 'cards' && step.name !== 'exploring' && (
             <div className="progress">
-              <Progress solved={Math.min(found, lesson.to_find)} total={lesson.to_find} />
+              <Progress {...whole} />
             </div>
           )}
           {/* Only before I start, so I never leave in the middle of one by accident. */}

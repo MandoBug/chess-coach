@@ -18,6 +18,10 @@ LONGEST = 4
 # A lesson gives me puzzles this much easier, so I can think about the new idea.
 EASIER = 100
 
+# The warm-up before a game is even easier. Missing a hard one right before I play is no fun.
+WARM_UP = "warm-up"
+WARM_UP_EASIER = 200
+
 # How many puzzles to look at when a lesson needs a certain kind of last board.
 LOOK_THROUGH = 5000
 
@@ -35,11 +39,13 @@ FIRST_TRIES = f"""
 def next_puzzle(db, lesson=None):
     """Return one I missed a few days ago, or else a new one near my level.
 
-    In a lesson it's always a new one that fits the lesson.
+    In a lesson it's always a new one that fits the lesson, and in the warm-up a new easy one.
     """
     level = my_level(db)
-    if lesson:
-        missed = None
+    missed = None
+    if lesson == WARM_UP:
+        puzzle = find_new(db, level - WARM_UP_EASIER)
+    elif lesson:
         kind = lessons.LESSONS[lesson]
         puzzle = find_new(db, level - EASIER, kind.theme, kind.fits)
     else:
@@ -104,7 +110,8 @@ def my_level(db):
     """Go through the first time I saw each puzzle, and move my level up or down each time.
 
     A hard puzzle moves me up more when I get it, and an easy one moves me down more when I miss.
-    Lessons don't count, because they tell me what to look for.
+    Lessons don't count, because they tell me what to look for. The warm-up doesn't either,
+    so there is nothing to lose right before a game.
     """
     level = START_LEVEL
     for good, rating in db.execute(

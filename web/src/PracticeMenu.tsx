@@ -2,7 +2,7 @@ import { getLessons } from './api'
 import { Page } from './Page'
 import { useAnswer } from './useAnswer'
 
-/** What I can pick here: 'puzzles', 'danger', or the id of a lesson. */
+/** What I can pick here: 'warm-up', 'puzzles', 'danger', or the id of a lesson. */
 export type Practice = string
 
 interface Props {
@@ -15,6 +15,7 @@ export function PracticeMenu({ open, onPick }: Props) {
   const { answer, noServer, askAgain } = useAnswer(getLessons, open)
   const lessons = answer?.lessons ?? []
   const rows = [
+    { id: 'warm-up', name: 'Warm up', note: 'before a game' },
     { id: 'puzzles', name: 'Puzzles', note: answer ? `level ${answer.level}` : '' },
     { id: 'danger', name: 'Spot the danger', note: '' },
     ...lessons.map(({ id, name, found, to_find }) => ({

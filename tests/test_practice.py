@@ -151,3 +151,21 @@ def test_shows_the_answer_only_after_a_try(page, db):
     assert page.post("/puzzles/abc12/show-me").status_code == 409
     play(page, "abc12", "h6f6")
     assert page.post("/puzzles/abc12/show-me").json()["moves"] == MOVES
+
+
+def test_the_warm_up_is_easy_and_never_moves_my_level(page, db):
+    def next_in_warm_up():
+        puzzle = page.get("/puzzles/next", params={"lesson": "warm-up"}).json()["puzzle"]
+        return puzzle and puzzle["id"]
+
+    add_puzzle(db, "near1", rating=600)
+    add_puzzle(db, "easy1", rating=400)
+    assert next_in_warm_up() == "easy1"
+
+    miss = page.post("/puzzles/easy1/moves", json={"moves": ["h6f6"], "lesson": "warm-up"}).json()
+    assert (miss["good"], miss["level"]) == (False, practice.START_LEVEL)
+    assert next_in_warm_up() == "near1"
+
+    # It's not lost. I get it again with the normal puzzles.
+    days_pass(db, 3)
+    assert next_id(page) == "easy1"

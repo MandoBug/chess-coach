@@ -28,6 +28,7 @@ export function puzzleInWords(
   puzzle: Puzzle | null,
   moves: string[],
   lesson?: Lesson,
+  isWarmUp = false,
 ) {
   if (step.name === 'loading') return { title: 'Getting a puzzle.', detail: '' }
   if (step.name === 'no puzzles' && lesson) {
@@ -48,7 +49,9 @@ export function puzzleInWords(
     case 'wrong':
       return { title: 'Not that one. Try again.', detail: afterWrongTry(step.problem) }
     case 'solved':
-      return lesson ? solvedInLesson(lesson, step.answer) : solved(puzzle, step.answer)
+      if (lesson) return solvedInLesson(lesson, step.answer)
+      if (isWarmUp) return solvedInWarmUp(step.answer)
+      return solved(puzzle, step.answer)
     case 'shown':
       return {
         title: 'Here’s how it goes.',
@@ -118,6 +121,14 @@ function solvedInLesson({ to_find }: Lesson, { first_try, found }: PuzzleAnswer)
     title: `That’s all ${to_find}. Lesson done.`,
     detail: 'Look for this in your next game. You can also keep going here.',
   }
+}
+
+/** The warm-up doesn't move my level either. */
+function solvedInWarmUp({ first_try, themes }: PuzzleAnswer) {
+  const theme = themeInWords(themes!)
+  return first_try
+    ? { title: 'You got it.', detail: theme }
+    : { title: 'There it is.', detail: together(theme, COMES_BACK) }
 }
 
 /** Some puzzles have no theme I explain, and then only the second part is left. */
