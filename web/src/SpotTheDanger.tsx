@@ -6,19 +6,22 @@ import { dangerInWords, type DangerStep } from './dangerWords'
 import { hasPiece } from './explore'
 import type { Look } from './looks'
 import { Page } from './Page'
+import type { WarmUpPart } from './WarmUp'
 
 interface Props {
   open: boolean
   look: Look
+  /** Only one board, as a part of my warm-up. */
+  warmUp?: WarmUpPart
   /** The button that goes to the other kinds of practice. */
-  children: ReactNode
+  children?: ReactNode
 }
 
 /** Everything I know about the squares I tapped: 'found' or 'fine'. */
 type Marks = Record<string, 'found' | 'fine'>
 
 /** No best move to find here. Just look at the whole board, and tap what can be taken for free. */
-export function SpotTheDanger({ open, look, children }: Props) {
+export function SpotTheDanger({ open, look, warmUp, children }: Props) {
   const { Progress } = look
   const [board, setBoard] = useState<DangerBoard | null>(null)
   const [step, setStep] = useState<DangerStep>({ name: 'loading' })
@@ -83,6 +86,7 @@ export function SpotTheDanger({ open, look, children }: Props) {
   }
 
   const { title, detail } = dangerInWords(step, board, found, wrong)
+  const onBoard = { solved: step.name === 'shown' ? 0 : found, total: board?.to_find ?? 0 }
   const nothingYet = step.name === 'my turn' || step.name === 'loading'
 
   return (
@@ -93,12 +97,15 @@ export function SpotTheDanger({ open, look, children }: Props) {
         <>
           {board && (
             <div className="progress">
-              <Progress solved={step.name === 'shown' ? 0 : found} total={board.to_find} />
+              <Progress {...(warmUp ? { solved: warmUp.at, total: warmUp.total } : onBoard)} />
             </div>
           )}
           <div className="buttons">
             {nothingYet && children}
-            {done && <button onClick={loadNextBoard}>Next board</button>}
+            {done && !warmUp && <button onClick={loadNextBoard}>Next board</button>}
+            {warmUp && (done || step.name === 'no boards') && (
+              <button onClick={warmUp.onNext}>Next</button>
+            )}
             {!done && wrong > 0 && <button onClick={lookAtAnswer}>Show me</button>}
             {step.name === 'no server' && <button onClick={step.tryAgain}>Try again</button>}
           </div>
