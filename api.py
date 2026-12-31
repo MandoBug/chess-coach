@@ -113,6 +113,12 @@ def get_fixed(db: Database):
     return {"count": bugs.count_fixed(db)}
 
 
+@app.get("/bugs/warm-up")
+def get_fixed_bug(db: Database):
+    """Give me a bug I already fixed, or nothing if I have none yet."""
+    return {"bug": bugs.fixed_bug(db), "games_processing": count_processing(db)}
+
+
 @app.get("/bugs/{bug_id}")
 def get_bug(bug_id: int, db: Database):
     """Give me one certain bug, like when I come from a game review. Also without the answer."""

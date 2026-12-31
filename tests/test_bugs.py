@@ -224,3 +224,31 @@ def test_opens_one_certain_bug(page, db):
     assert answer.json()["bug"]["id"] == small
     assert "d8h4" not in answer.text
     assert page.get("/bugs/999999").status_code == 404
+
+
+def test_the_warm_up_only_gets_bugs_that_cant_open_again(page, db):
+    def warm_up():
+        bug = page.get("/bugs/warm-up").json()["bug"]
+        return bug and bug["id"]
+
+    bug = add_bug(db, 1, chance_lost=50)
+    try_move(page, bug, "d8h4")
+    assert warm_up() is None  # Not fixed yet.
+
+    fix(page, db, bug)
+    assert warm_up() == bug
+    try_move(page, bug, "a7a6")
+    assert page.get("/bugs/fixed").json()["count"] == 1  # A wrong try changes nothing.
+
+    # Now it's due for its check, and a wrong try would open it again.
+    a_day_passes(db, 7)
+    assert warm_up() is None
+
+
+def test_the_warm_up_picks_the_one_i_saw_longest_ago(page, db):
+    first, second = add_bug(db, 1, chance_lost=50), add_bug(db, 2, chance_lost=40)
+    fix(page, db, first)
+    fix(page, db, second)
+    assert page.get("/bugs/warm-up").json()["bug"]["id"] == first
+    try_move(page, first, "d8h4")
+    assert page.get("/bugs/warm-up").json()["bug"]["id"] == second

@@ -44,7 +44,7 @@ export function whatToSay(step: Step, bug: Bug | null, words: LookWords): Messag
     case 'shown':
       return {
         title: `The best move was ${moveInWords(bug.position, step.goodMoves[0])}.`,
-        detail: 'This one comes back tomorrow.',
+        detail: isSafe(bug) ? 'It’s still fixed, so don’t worry.' : 'This one comes back tomorrow.',
       }
     case 'cards':
       return cardInWords(bug, step.cards[step.at])
@@ -56,12 +56,15 @@ export function whatToSay(step: Step, bug: Bug | null, words: LookWords): Messag
   }
 }
 
+/** I fixed it before, and nothing can open it again right now. That's how it is in a warm-up. */
+const isSafe = (bug: Bug) => !bug.is_check && bug.times_solved === bug.times_to_fix
+
 /** Did this try just open a fixed bug again? */
 const failedCheck = (bug: Bug, answer: Answer) =>
   bug.is_check && answer.times_solved < bug.times_to_fix
 
 function whatHappened(bug: Bug) {
-  if (bug.is_check) return 'You fixed this one before. Still see it?'
+  if (bug.is_check || isSafe(bug)) return 'You fixed this one before. Still see it?'
   const played = `On ${dayInWords(bug.played_on)}, ${myMoveInWords(bug.position, bug.my_move)}.`
   return bug.kind === 'missed checkmate'
     ? `${played} You had a quick checkmate instead.`
@@ -69,6 +72,7 @@ function whatHappened(bug: Bug) {
 }
 
 function afterWrong(bug: Bug, answer: Answer, words: LookWords) {
+  if (answer.can_show_me && isSafe(bug)) return 'Keep going, or look at the answer.'
   if (answer.can_show_me) return 'Keep going, or look at the answer and get it tomorrow.'
   if (failedCheck(bug, answer)) return words.lost
   return afterWrongTry(answer.problem)
@@ -85,6 +89,7 @@ function solved(bug: Bug, answer: Answer, words: LookWords) {
 }
 
 function whatNow(bug: Bug, answer: Answer, words: LookWords) {
+  if (isSafe(bug)) return 'You fixed this one, and you still see it.'
   const fixed = answer.times_solved === bug.times_to_fix
   if (bug.is_check && fixed) return 'You still have it, so this one is fixed for good.'
   if (answer.times_solved <= bug.times_solved) {
