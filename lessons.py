@@ -1,6 +1,7 @@
 """Short lessons: one idea, a few boards that show it, and then puzzles of that kind.
 
-I'm always white here, so I only have to think about the idea.
+I'm white in most of them, so I only have to think about the idea. In an opening lesson I'm
+whoever gets into trouble.
 """
 
 from collections.abc import Callable
@@ -22,6 +23,10 @@ class Card:
     # What I play first, like "d7e8". Then the card shows the board after it.
     move: str | None = None
     arrows: str = ""
+    # On some boards I have to play the right move myself, and the next card goes on from there.
+    find: str | None = None
+    # What to say when I play something else.
+    hint: str = ""
 
 
 @dataclass(frozen=True)
@@ -34,6 +39,14 @@ class Lesson:
     cards: list[Card]
     # For a kind that Lichess has no name for: is this last board one of them?
     fits: Callable[[chess.Board], bool] | None = None
+
+
+def after(moves):
+    """Play these from the start of a game, like "e4 e5 Nf3", and return the board."""
+    board = chess.Board()
+    for move in moves.split():
+        board.push_san(move)
+    return board.fen()
 
 
 def queen_next_to_king(board):
@@ -102,6 +115,10 @@ PAWN_FORK = "r5k1/ppp2ppp/8/2n1r3/8/2P5/PP1P1PPP/R5K1 w - - 0 1"
 PINNED_KNIGHT = "4k3/pp3ppp/4n3/8/5P2/8/PP4PP/4R1K1 w - - 0 1"
 BAD_GUARD = "r3k2r/ppp2ppp/2n5/1B2p3/8/5N2/PPP2PPP/4R1K1 w kq - 0 1"
 MY_KNIGHT_PINNED = "rnbqk2r/ppp2ppp/8/8/1b6/2N5/PPP2PPP/R1BQK2R w KQkq - 0 1"
+
+# The Fried Liver, when I'm black. First how I fall for it, then two ways out.
+START = "e4 e5 Nf3 Nc6"
+TRAP = START + " Bc4 Nf6 Ng5 d5 exd5"
 
 LESSONS = {
     "every-check": Lesson(
@@ -395,6 +412,93 @@ LESSONS = {
             ),
         ],
     ),
+    "fried-liver": Lesson(
+        name="The Fried Liver",
+        remember="Who attacks f7 or f2, and who protects it?",
+        theme="attackingF2F7",
+        cards=[
+            Card(
+                "They want your f7 pawn.",
+                "Only your king protects it, and their bishop already looks at it.",
+                after(START),
+                move="f1c4",
+                arrows="c4f7",
+            ),
+            Card(
+                "Knight to f6 lets them in.",
+                "Their knight jumps to g5, and now two pieces look at f7.",
+                after(START + " Bc4 Nf6"),
+                move="f3g5",
+                arrows="c4f7 g5f7",
+            ),
+            Card(
+                "This is the Fried Liver.",
+                "You pushed d5, they took, and you took back. Now their knight hits your queen and rook.",
+                after(TRAP + " Nxd5"),
+                move="g5f7",
+                arrows="f7d8 f7h8",
+            ),
+            Card(
+                "Your king gets dragged out.",
+                "He can take the knight, but the queen gives check. To save your knight he walks to e6.",
+                after(TRAP + " Nxd5 Nxf7 Kxf7"),
+                move="d1f3",
+                arrows="f3f7 c4d5",
+            ),
+            Card(
+                "Go back. What do you play?",
+                "Get a piece out, but keep the way from your queen to g5 open.",
+                after(START),
+                move="f1c4",
+                find="f8c5",
+                hint="Use your bishop, and not to e7. It would stand in front of your queen there.",
+            ),
+            Card(
+                "Bishop to c5.",
+                "Your queen looks at g5 now, so their knight can't jump there for free.",
+                after(START + " Bc4"),
+                move="f8c5",
+                arrows="d8g5",
+            ),
+            Card(
+                "They try it anyway.",
+                "Make them pay for it.",
+                after(START + " Bc4 Bc5"),
+                move="f3g5",
+                find="d8g5",
+                hint="Nobody protects that knight. Who can take it?",
+            ),
+            Card(
+                "A free knight.",
+                "Nothing can take your queen back. In your next moves, castle, so your rook helps f7 too.",
+                after(START + " Bc4 Bc5 Ng5"),
+                move="d8g5",
+            ),
+            Card(
+                "What if your knight is already on f6?",
+                "They jumped to g5, so f7 is in danger. Put a pawn in front of their bishop.",
+                after(START + " Bc4 Nf6"),
+                move="f3g5",
+                find="d7d5",
+                hint="The bishop looks from c4 to f7. Which pawn can stand in between with two steps?",
+            ),
+            Card(
+                "They take your pawn.",
+                "Don't take back, that's the trap. Hit their bishop with your other knight.",
+                after(START + " Bc4 Nf6 Ng5 d5"),
+                move="e4d5",
+                find="c6a5",
+                hint="Use the knight on c6. From the edge of the board it looks at their bishop.",
+            ),
+            Card(
+                "Knight to a5.",
+                "Their bishop has to move, and f7 is safe. You're a pawn down, but it's about even.",
+                after(TRAP),
+                move="c6a5",
+                arrows="a5c4",
+            ),
+        ],
+    ),
 }
 
 
@@ -420,4 +524,6 @@ def show_card(card):
         "position": board.fen(),
         "last_move": card.move,
         "arrows": card.arrows.split(),
+        "find": card.find,
+        "hint": card.hint,
     }
