@@ -176,6 +176,22 @@ def test_my_bishop_is_alone_until_the_pawn_moves():
     assert board.is_attacked_by(chess.WHITE, chess.E4)
 
 
+@pytest.mark.parametrize(("position", "move"), [("KNIGHT_FORK", "d5c7"), ("QUEEN_FORK", "d1d5")])
+def test_after_the_fork_the_rook_is_always_mine(position, move):
+    board = chess.Board(getattr(lessons, position))
+    board.push_uci(move)
+    assert board.is_check()
+    take_the_rook = chess.Move.from_uci(move[2:] + "a8")
+    for answer in list(board.legal_moves):
+        board.push(answer)
+        assert take_the_rook in board.legal_moves
+        board.pop()
+
+
+def test_nothing_can_take_the_pawn_that_forks():
+    assert who_can_take(lessons.PAWN_FORK, "d2d4", "d4") == []
+
+
 # The puzzles
 
 
