@@ -64,6 +64,20 @@ def test_every_board_is_possible_and_every_arrow_too(card):
 @pytest.mark.parametrize("card", ALL_CARDS)
 def test_the_words_fit_on_a_phone(card):
     assert len(card.words) <= 145
+    assert len(card.hint) <= 145
+
+
+@pytest.mark.parametrize("lesson", lessons.LESSONS.values(), ids=lessons.LESSONS)
+def test_after_i_find_a_move_the_next_card_goes_on_from_there(lesson):
+    for card, following in zip(lesson.cards, lesson.cards[1:], strict=False):
+        if card.find:
+            board = chess.Board(card.position)
+            board.push_uci(card.move)
+            assert card.hint
+            shows_my_move = (board.fen(), card.find)
+            board.push(board.parse_uci(card.find))  # Fails if the move is not allowed.
+            shows_their_answer = (board.fen(), following.move)
+            assert (following.position, following.move) in (shows_my_move, shows_their_answer)
 
 
 def test_there_are_four_checks_and_the_first_three_have_a_way_out():
@@ -209,6 +223,19 @@ def test_castling_ends_the_pin():
     assert all(move.from_square != chess.C3 for move in board.legal_moves)
     board.push_uci("e1g1")
     assert not board.is_pinned(chess.WHITE, chess.C3)
+
+
+def test_the_fried_liver_tells_the_truth():
+    board = chess.Board(lessons.after(lessons.START + " Bc4"))
+    assert board.turn == chess.BLACK
+    assert board.attackers(chess.BLACK, chess.F7) == chess.SquareSet([chess.E8])
+
+    # In the trap their knight hits my queen and my rook.
+    trap = chess.Board(lessons.after(lessons.TRAP + " Nxd5 Nxf7"))
+    assert {chess.D8, chess.H8} <= set(trap.attacks(chess.F7))
+
+    # When I take the knight that jumps to g5, nothing takes my queen.
+    assert who_can_take(lessons.after(lessons.START + " Bc4 Bc5 Ng5"), "d8g5", "g5") == []
 
 
 # The puzzles

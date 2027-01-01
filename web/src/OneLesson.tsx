@@ -17,13 +17,19 @@ interface Props {
   children: ReactNode
 }
 
-/** First the idea on a few boards, and then I use it in puzzles. */
+/** First the idea on a few boards, where I sometimes play the move. Then I use it in puzzles. */
 export function OneLesson({ id, open, look, onLeave, children }: Props) {
   const { answer: lesson, noServer, askAgain } = useAnswer(
     useCallback(() => getLesson(id), [id]),
     open,
   )
   const [at, setAt] = useState(0)
+  const [misses, setMisses] = useState(0)
+
+  const goTo = (card: number) => {
+    setAt(card)
+    setMisses(0)
+  }
 
   if (!lesson) {
     return (
@@ -46,11 +52,15 @@ export function OneLesson({ id, open, look, onLeave, children }: Props) {
     )
   }
 
-  const { title, words, position, last_move, arrows } = cards[at]
+  const { title, words, position, last_move, arrows, find, hint } = cards[at]
+  // The next card shows the move I had to find, or what they do after it.
+  const onMove = (move: string) => (move === find ? goTo(at + 1) : setMisses(misses + 1))
+  const isLast = at === cards.length - 1
+
   return (
     <Page
-      title={title}
-      detail={words}
+      title={misses ? 'Not that one. Try again.' : title}
+      detail={misses ? hint : words}
       actions={
         <>
           <span>
@@ -60,12 +70,16 @@ export function OneLesson({ id, open, look, onLeave, children }: Props) {
             <button
               className="quiet"
               data-key="ArrowLeft"
-              onClick={() => (at === 0 ? onLeave() : setAt(at - 1))}
+              onClick={() => (at === 0 ? onLeave() : goTo(at - 1))}
             >
               Back
             </button>
-            <button data-key="ArrowRight" onClick={() => setAt(at + 1)}>
-              {at < cards.length - 1 ? 'Next' : 'Your turn'}
+            <button
+              className={find ? 'quiet' : undefined}
+              data-key="ArrowRight"
+              onClick={() => goTo(at + 1)}
+            >
+              {find ? 'Show me' : isLast ? 'Your turn' : 'Next'}
             </button>
           </div>
         </>
@@ -76,8 +90,9 @@ export function OneLesson({ id, open, look, onLeave, children }: Props) {
         mySide={whoseTurn(cards[0].position)}
         lastMove={last_move}
         arrows={arrows}
-        canMove={false}
-        resets={0}
+        canMove={find !== null}
+        resets={misses}
+        onMove={onMove}
       />
     </Page>
   )

@@ -148,6 +148,10 @@ export interface LessonCard {
   position: string
   last_move: string | null
   arrows: string[]
+  /** On some boards I have to play this move myself. */
+  find: string | null
+  /** What to say when I play something else. */
+  hint: string
 }
 
 export const getLessons = () => ask<{ lessons: LessonRow[]; level: number }>('/lessons')
