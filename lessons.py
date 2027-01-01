@@ -98,6 +98,11 @@ KNIGHT_FORK = "r3k3/pp3ppp/8/3N4/8/8/PP3PPP/6K1 w - - 0 1"
 QUEEN_FORK = "r5k1/6pp/8/8/8/8/5PPP/3Q2K1 w - - 0 1"
 PAWN_FORK = "r5k1/ppp2ppp/8/2n1r3/8/2P5/PP1P1PPP/R5K1 w - - 0 1"
 
+# A piece that can't move, because something bigger is behind it.
+PINNED_KNIGHT = "4k3/pp3ppp/4n3/8/5P2/8/PP4PP/4R1K1 w - - 0 1"
+BAD_GUARD = "r3k2r/ppp2ppp/2n5/1B2p3/8/5N2/PPP2PPP/4R1K1 w kq - 0 1"
+MY_KNIGHT_PINNED = "rnbqk2r/ppp2ppp/8/8/1b6/2N5/PPP2PPP/R1BQK2R w KQkq - 0 1"
+
 LESSONS = {
     "every-check": Lesson(
         name="Look at every check",
@@ -348,6 +353,45 @@ LESSONS = {
                 PAWN_FORK,
                 move="d2d4",
                 arrows="d4c5 d4e5",
+            ),
+        ],
+    ),
+    "pins": Lesson(
+        name="Pins",
+        remember="Which of their pieces can't move?",
+        theme="pin",
+        cards=[
+            Card(
+                "This knight is stuck.",
+                "Their king is right behind it. If it moves, your rook hits the king, so it can't.",
+                PINNED_KNIGHT,
+                arrows="e1e6",
+            ),
+            Card(
+                "So attack it again.",
+                "Pawn to f5. The knight can't run away, so you take it next.",
+                PINNED_KNIGHT,
+                move="f4f5",
+                arrows="f5e6 e1e6",
+            ),
+            Card(
+                "A stuck piece is a bad guard.",
+                "Their knight looks like it protects e5. But your bishop pins it, so the pawn was free.",
+                BAD_GUARD,
+                move="f3e5",
+                arrows="b5c6",
+            ),
+            Card(
+                "They can pin you too.",
+                "Their bishop pins your knight to your king. Until you fix it, that knight can't move.",
+                MY_KNIGHT_PINNED,
+                arrows="b4c3",
+            ),
+            Card(
+                "Castle, and the pin is gone.",
+                "Your king isn't behind the knight anymore, so it can move again.",
+                MY_KNIGHT_PINNED,
+                move="e1g1",
             ),
         ],
     ),
