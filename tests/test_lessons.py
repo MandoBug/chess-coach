@@ -155,6 +155,27 @@ def test_knows_a_ladder(position, is_one):
     assert lessons.is_a_ladder(board) == is_one
 
 
+def who_can_take(position, move, square):
+    """After this move, which of their moves take something on this square?"""
+    board = chess.Board(position)
+    board.push_uci(move)
+    target = chess.parse_square(square)
+    return [answer.uci() for answer in board.legal_moves if answer.to_square == target]
+
+
+def test_the_free_piece_is_really_free():
+    assert who_can_take(lessons.ALONE, "c3d5", "d5") == []
+    assert who_can_take(lessons.PROTECTED, "c3d5", "d5") == ["c6d5"]
+
+
+def test_my_bishop_is_alone_until_the_pawn_moves():
+    board = chess.Board(lessons.MY_BISHOP_ALONE)
+    assert board.is_attacked_by(chess.BLACK, chess.E4)
+    assert not board.is_attacked_by(chess.WHITE, chess.E4)
+    board.push_uci("f2f3")
+    assert board.is_attacked_by(chess.WHITE, chess.E4)
+
+
 # The puzzles
 
 

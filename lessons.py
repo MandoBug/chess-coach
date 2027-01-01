@@ -88,6 +88,11 @@ TOO_CLOSE = "8/1k6/R7/7R/8/8/8/6K1 w - - 0 1"
 NOT_YET = "1b4k1/p5p1/8/R7/8/8/4QPPP/6K1 w - - 0 1"
 NOW = "1b2Q3/p5pk/8/R7/8/8/5PPP/6K1 w - - 2 2"
 
+# A knight with nobody behind it. Then the same knight with a pawn that protects it.
+ALONE = "r4rk1/ppp2ppp/8/3n4/8/2N5/PPP2PPP/R4RK1 w - - 0 1"
+PROTECTED = "r4rk1/pp3ppp/2p5/3n4/8/2N5/PPP2PPP/R4RK1 w - - 0 1"
+MY_BISHOP_ALONE = "4r1k1/pp3ppp/2p5/8/4B3/8/PPP2PPP/3R2K1 w - - 0 1"
+
 LESSONS = {
     "every-check": Lesson(
         name="Look at every check",
@@ -265,6 +270,45 @@ LESSONS = {
                 NOW,
                 move="a5h5",
                 arrows="e8g8 e8g6 h5h6",
+            ),
+        ],
+    ),
+    "free-pieces": Lesson(
+        name="Free pieces",
+        remember="Is one of their pieces left alone?",
+        theme="hangingPiece",
+        cards=[
+            Card(
+                "Who is behind that piece?",
+                "Your knight can take theirs on d5. Before you do, look for anything that protects it.",
+                ALONE,
+                arrows="c3d5",
+            ),
+            Card(
+                "Nobody, so it's free.",
+                "Knight takes d5, and nothing can take you back. You just won a whole knight.",
+                ALONE,
+                move="c3d5",
+            ),
+            Card(
+                "Now a pawn is behind it.",
+                "Same move, but the pawn takes you back. That's a trade, not a free piece.",
+                PROTECTED,
+                move="c3d5",
+                arrows="c6d5",
+            ),
+            Card(
+                "Yours can be alone too.",
+                "Their rook looks at your bishop, and nobody is behind it. Check this before you move.",
+                MY_BISHOP_ALONE,
+                arrows="e8e4",
+            ),
+            Card(
+                "One small move can fix it.",
+                "Pawn to f3 protects the bishop. Moving the bishop away works too.",
+                MY_BISHOP_ALONE,
+                move="f2f3",
+                arrows="f3e4",
             ),
         ],
     ),
