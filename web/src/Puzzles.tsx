@@ -11,9 +11,15 @@ import { WarmUp } from './WarmUp'
 export function Puzzles({ open, look }: { open: boolean; look: Look }) {
   const [practice, setPractice] = useState<Practice>('puzzles')
   const [inMenu, setInMenu] = useState(false)
+  // A new number starts the warm-up or the lesson over.
+  const [visit, setVisit] = useState(0)
+  const [warmedUp, setWarmedUp] = useState(false)
 
-  const pick = (practice: Practice) => {
-    setPractice(practice)
+  /** The same thing again goes on where I was. Anything else starts at the beginning. */
+  const pick = (picked: Practice) => {
+    if (picked !== practice || warmedUp) setVisit(visit + 1)
+    setWarmedUp(false)
+    setPractice(picked)
     setInMenu(false)
   }
   const openMenu = () => setInMenu(true)
@@ -30,7 +36,7 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
       <div className="content" hidden={!inMenu}>
         <PracticeMenu open={open && inMenu} onPick={pick} />
       </div>
-      {/* These two are only hidden, so the board I was on waits for me. */}
+      {/* The ones I'm not looking at are only hidden, so my place waits for me. */}
       <div className="content" hidden={!isOpen('puzzles')}>
         <FindTheMove open={open && isOpen('puzzles')} look={look}>
           {menuButton}
@@ -41,15 +47,16 @@ export function Puzzles({ open, look }: { open: boolean; look: Look }) {
           {menuButton}
         </SpotTheDanger>
       </div>
-      {/* The warm-up and the lessons start over every time I pick them. */}
-      {isOpen('warm-up') && (
-        <WarmUp open={open} look={look}>
-          {menuButton}
-        </WarmUp>
+      {practice === 'warm-up' && (
+        <div className="content" hidden={inMenu} key={visit}>
+          <WarmUp open={open && !inMenu} look={look} onDone={() => setWarmedUp(true)}>
+            {menuButton}
+          </WarmUp>
+        </div>
       )}
-      {!inMenu && isLesson && (
-        <div className="content">
-          <OneLesson id={practice} open={open} look={look} onLeave={openMenu}>
+      {isLesson && (
+        <div className="content" hidden={inMenu} key={visit}>
+          <OneLesson id={practice} open={open && !inMenu} look={look} onLeave={openMenu}>
             {menuButton}
           </OneLesson>
         </div>

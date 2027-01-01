@@ -23,16 +23,21 @@ export interface WarmUpPart {
 interface Props {
   open: boolean
   look: Look
+  onDone: () => void
   /** The button that goes to the other kinds of practice. */
   children: ReactNode
 }
 
 /** A few easy ones right before a game. It goes on if I miss one, because it's not a test. */
-export function WarmUp({ open, look, children }: Props) {
+export function WarmUp({ open, look, onDone, children }: Props) {
   const [at, setAt] = useState(0)
   const bug = useFixedBug()
   const total = bug ? BUG + 1 : BUG
-  const part = { at, total, onNext: () => setAt(at + 1) }
+  const onNext = () => {
+    setAt(at + 1)
+    if (at + 1 === total) onDone()
+  }
+  const part = { at, total, onNext }
 
   if (at === total) {
     return (
