@@ -93,6 +93,11 @@ ALONE = "r4rk1/ppp2ppp/8/3n4/8/2N5/PPP2PPP/R4RK1 w - - 0 1"
 PROTECTED = "r4rk1/pp3ppp/2p5/3n4/8/2N5/PPP2PPP/R4RK1 w - - 0 1"
 MY_BISHOP_ALONE = "4r1k1/pp3ppp/2p5/8/4B3/8/PPP2PPP/3R2K1 w - - 0 1"
 
+# One piece that can hit two things at once: a knight, a queen and a pawn.
+KNIGHT_FORK = "r3k3/pp3ppp/8/3N4/8/8/PP3PPP/6K1 w - - 0 1"
+QUEEN_FORK = "r5k1/6pp/8/8/8/8/5PPP/3Q2K1 w - - 0 1"
+PAWN_FORK = "r5k1/ppp2ppp/8/2n1r3/8/2P5/PP1P1PPP/R5K1 w - - 0 1"
+
 LESSONS = {
     "every-check": Lesson(
         name="Look at every check",
@@ -309,6 +314,40 @@ LESSONS = {
                 MY_BISHOP_ALONE,
                 move="f2f3",
                 arrows="f3e4",
+            ),
+        ],
+    ),
+    "forks": Lesson(
+        name="Forks",
+        remember="Can one move hit two things at once?",
+        theme="fork",
+        cards=[
+            Card(
+                "One piece, two targets.",
+                "They can only move one thing at a time. So hit two at once. Look at c7 here.",
+                KNIGHT_FORK,
+                arrows="d5c7",
+            ),
+            Card(
+                "Knight to c7, check.",
+                "It hits the king and the rook. He has to move his king, and then you take the rook.",
+                KNIGHT_FORK,
+                move="d5c7",
+                arrows="c7e8 c7a8",
+            ),
+            Card(
+                "Queens do it from far away.",
+                "Queen to d5 is check, and she also looks at the rook in the corner.",
+                QUEEN_FORK,
+                move="d1d5",
+                arrows="d5g8 d5a8",
+            ),
+            Card(
+                "Even a small pawn can do it.",
+                "Pawn to d4 hits the knight and the rook. They save the rook, and you take the knight.",
+                PAWN_FORK,
+                move="d2d4",
+                arrows="d4c5 d4e5",
             ),
         ],
     ),
