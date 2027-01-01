@@ -192,6 +192,25 @@ def test_nothing_can_take_the_pawn_that_forks():
     assert who_can_take(lessons.PAWN_FORK, "d2d4", "d4") == []
 
 
+def test_the_pinned_knight_cant_move():
+    board = chess.Board(lessons.PINNED_KNIGHT)
+    board.push_uci("f4f5")
+    assert board.is_pinned(chess.BLACK, chess.E6)
+    assert all(move.from_square != chess.E6 for move in board.legal_moves)
+
+
+def test_a_pinned_piece_protects_nothing():
+    assert chess.C6 in chess.Board(lessons.BAD_GUARD).attackers(chess.BLACK, chess.E5)
+    assert who_can_take(lessons.BAD_GUARD, "f3e5", "e5") == []
+
+
+def test_castling_ends_the_pin():
+    board = chess.Board(lessons.MY_KNIGHT_PINNED)
+    assert all(move.from_square != chess.C3 for move in board.legal_moves)
+    board.push_uci("e1g1")
+    assert not board.is_pinned(chess.WHITE, chess.C3)
+
+
 # The puzzles
 
 
